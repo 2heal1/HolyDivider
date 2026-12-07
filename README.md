@@ -39,15 +39,13 @@
 
 ## 实机效果演示
 
-> 以下均为真实端侧纯离线录屏实测（点击各演示下方的链接可直接播放完整高清有声 `.mp4` 原视频）。
+> **演示素材版权与合理使用声明（Fair-Use & Copyright Notice）**：以下短片仅用于非商业开源软件 **HolyDivider** 的端侧离线实时双语字幕功能演示（默认静音/暂停，点击播放器即可播放有声实测），画面与原声著作权均归原视频频道、演讲者及媒体机构所有；如有任何版权或肖像顾虑，欢迎通过 Issue 联系原作者移除。
 
 ### 1. macOS · 日语 → 中文（人物深度访谈）
 - **测试场景**：Vitest / Vite / Vue 核心团队作者 Anthony Fu 日语长访谈（口语快节奏 + 大量 `OSS` / `CLI` / 技术外来词）
 - **运行引擎**：`Qwen3-ASR 0.6B (8-bit)` Metal GPU + `Apple TranslationSession` 上下文联动
 
-![macOS 日译中实机演示](docs/media/mac-jp-zh-antfu.gif)
-
-**[▶ 点击观看高清有声原视频 (`mac-jp-zh-antfu.mp4`)](https://github.com/2heal1/HolyDivider/releases/download/v0.1.0/mac-jp-zh-antfu.mp4)**
+https://github.com/user-attachments/assets/a33cb15f-e26e-42fa-893e-8c49907997df
 
 ---
 
@@ -55,9 +53,7 @@
 - **测试场景**：iPhone 真机打开 YouTube 全屏看日语访谈，右上角画中画（PiP）实时悬浮双语字幕（本视频本身即由 HolyDivider 内置「保存录屏视频到相册」功能直接导出）
 - **运行引擎**：`NVIDIA Parakeet 0.6B JA (INT8)` 纯 CPU 后台实时推理（5 秒长句仅 ~170–300ms）+ 原生标点与上下文联动翻译
 
-![iOS 真机日译中画中画演示](docs/media/ios-jp-zh-pip.gif)
-
-**[▶ 点击观看 iPhone 真机导出的高清有声原视频 (`ios-jp-zh-pip.mp4`)](https://github.com/2heal1/HolyDivider/releases/download/v0.1.0/ios-jp-zh-pip.mp4)**
+https://github.com/user-attachments/assets/34dbebe7-76e0-420e-81ce-1cf829891d3b
 
 ---
 
@@ -65,9 +61,7 @@
 - **测试场景**：AI Engineer Code Summit 技术演讲（Lauren Tan — *All Code Is Slop*）
 - **运行引擎**：`Apple SpeechAnalyzer` + `TranslationSession`（0 额外模型下载）
 
-![macOS 英译中技术演讲演示](docs/media/mac-en-zh-poteto.gif)
-
-**[▶ 点击观看高清有声原视频 (`mac-en-zh-poteto.mp4`)](https://github.com/2heal1/HolyDivider/releases/download/v0.1.0/mac-en-zh-poteto.mp4)**
+https://github.com/user-attachments/assets/62a70cc1-5118-4a66-ac6f-d985684bef55
 
 ---
 
@@ -168,3 +162,4 @@ open HolyDivider.xcworkspace
 - **必须保留署名与来源标注**：任何 Fork 仓库、衍生修改版、安装包分发、文章或视频引用，**必须在显著位置保留原作者名称与原仓库链接**：
   - **原作者 (Author)**：**Hanric ([@2heal1](https://github.com/2heal1))**
   - **项目来源 (Source)**：**https://github.com/2heal1/HolyDivider**
+- **Demo Media Disclaimer**: Short demo clips in this README are included solely for non-commercial fair-use technical demonstration of HolyDivider's on-device subtitle capabilities. All underlying video/audio copyrights belong to their respective creators, speakers, and broadcasters; please open an issue if you would like any demo clip removed.
