@@ -1,0 +1,499 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 60;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		110000010000000000000001 /* HolyDivideriOSApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 220000010000000000000001 /* HolyDivideriOSApp.swift */; };
+		110000020000000000000002 /* iOSAppViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 220000020000000000000002 /* iOSAppViewModel.swift */; };
+		110000030000000000000003 /* iOSAudioCaptureProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 220000030000000000000003 /* iOSAudioCaptureProvider.swift */; };
+		110000040000000000000004 /* SubtitlePiPController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 220000040000000000000004 /* SubtitlePiPController.swift */; };
+		110000050000000000000005 /* iOSConsoleView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 220000050000000000000005 /* iOSConsoleView.swift */; };
+		110000060000000000000006 /* iOSSettingsSheetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 220000060000000000000006 /* iOSSettingsSheetView.swift */; };
+		110000070000000000000007 /* BroadcastPickerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 220000070000000000000007 /* BroadcastPickerView.swift */; };
+		110000080000000000000008 /* AudioRingBufferIPC.swift in Sources */ = {isa = PBXBuildFile; fileRef = 220000080000000000000008 /* AudioRingBufferIPC.swift */; };
+		110000090000000000000009 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 220000090000000000000009 /* Assets.xcassets */; };
+		110000100000000000000010 /* HolyDividerCore in Frameworks */ = {isa = PBXBuildFile; productRef = 440000020000000000000002 /* HolyDividerCore */; };
+		110000110000000000000011 /* SampleHandler.swift in Sources */ = {isa = PBXBuildFile; fileRef = 220000120000000000000012 /* SampleHandler.swift */; };
+		110000120000000000000012 /* AudioRingBufferIPC.swift in Sources */ = {isa = PBXBuildFile; fileRef = 220000080000000000000008 /* AudioRingBufferIPC.swift */; };
+		110000130000000000000013 /* HolyDividerBroadcastExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 220000150000000000000015 /* HolyDividerBroadcastExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		770000010000000000000001 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 550000000000000000000000 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 550000020000000000000002;
+			remoteInfo = HolyDividerBroadcastExtension;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		330000050000000000000005 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				110000130000000000000013 /* HolyDividerBroadcastExtension.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		220000000000000000000000 /* HolyDivider.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = HolyDivider.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		220000010000000000000001 /* HolyDivideriOSApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HolyDivideriOSApp.swift; sourceTree = "<group>"; };
+		220000020000000000000002 /* iOSAppViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = iOSAppViewModel.swift; sourceTree = "<group>"; };
+		220000030000000000000003 /* iOSAudioCaptureProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = iOSAudioCaptureProvider.swift; sourceTree = "<group>"; };
+		220000040000000000000004 /* SubtitlePiPController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SubtitlePiPController.swift; sourceTree = "<group>"; };
+		220000050000000000000005 /* iOSConsoleView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = iOSConsoleView.swift; sourceTree = "<group>"; };
+		220000060000000000000006 /* iOSSettingsSheetView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = iOSSettingsSheetView.swift; sourceTree = "<group>"; };
+		220000070000000000000007 /* BroadcastPickerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BroadcastPickerView.swift; sourceTree = "<group>"; };
+		220000080000000000000008 /* AudioRingBufferIPC.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioRingBufferIPC.swift; sourceTree = "<group>"; };
+		220000090000000000000009 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		220000100000000000000010 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		220000110000000000000011 /* HolyDivideriOS.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = HolyDivideriOS.entitlements; sourceTree = "<group>"; };
+		220000120000000000000012 /* SampleHandler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SampleHandler.swift; sourceTree = "<group>"; };
+		220000130000000000000013 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		220000140000000000000014 /* BroadcastExtension.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = BroadcastExtension.entitlements; sourceTree = "<group>"; };
+		220000150000000000000015 /* HolyDividerBroadcastExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = HolyDividerBroadcastExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		330000020000000000000002 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				110000100000000000000010 /* HolyDividerCore in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		330000070000000000000007 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		331000000000000000000000 = {
+			isa = PBXGroup;
+			children = (
+				331000010000000000000001 /* HolyDivideriOS */,
+				331000070000000000000007 /* BroadcastExtension */,
+				331000080000000000000008 /* SharedIPC */,
+				331000090000000000000009 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		331000010000000000000001 /* HolyDivideriOS */ = {
+			isa = PBXGroup;
+			children = (
+				331000020000000000000002 /* App */,
+				331000030000000000000003 /* AudioCapture */,
+				331000040000000000000004 /* PiP */,
+				331000050000000000000005 /* Views */,
+				331000060000000000000006 /* Resources */,
+			);
+			path = HolyDivideriOS;
+			sourceTree = "<group>";
+		};
+		331000020000000000000002 /* App */ = {
+			isa = PBXGroup;
+			children = (
+				220000010000000000000001 /* HolyDivideriOSApp.swift */,
+				220000020000000000000002 /* iOSAppViewModel.swift */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+		331000030000000000000003 /* AudioCapture */ = {
+			isa = PBXGroup;
+			children = (
+				220000030000000000000003 /* iOSAudioCaptureProvider.swift */,
+			);
+			path = AudioCapture;
+			sourceTree = "<group>";
+		};
+		331000040000000000000004 /* PiP */ = {
+			isa = PBXGroup;
+			children = (
+				220000040000000000000004 /* SubtitlePiPController.swift */,
+			);
+			path = PiP;
+			sourceTree = "<group>";
+		};
+		331000050000000000000005 /* Views */ = {
+			isa = PBXGroup;
+			children = (
+				220000050000000000000005 /* iOSConsoleView.swift */,
+				220000060000000000000006 /* iOSSettingsSheetView.swift */,
+				220000070000000000000007 /* BroadcastPickerView.swift */,
+			);
+			path = Views;
+			sourceTree = "<group>";
+		};
+		331000060000000000000006 /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				220000090000000000000009 /* Assets.xcassets */,
+				220000100000000000000010 /* Info.plist */,
+				220000110000000000000011 /* HolyDivideriOS.entitlements */,
+			);
+			path = Resources;
+			sourceTree = "<group>";
+		};
+		331000070000000000000007 /* BroadcastExtension */ = {
+			isa = PBXGroup;
+			children = (
+				220000120000000000000012 /* SampleHandler.swift */,
+				220000130000000000000013 /* Info.plist */,
+				220000140000000000000014 /* BroadcastExtension.entitlements */,
+			);
+			path = BroadcastExtension;
+			sourceTree = "<group>";
+		};
+		331000080000000000000008 /* SharedIPC */ = {
+			isa = PBXGroup;
+			children = (
+				220000080000000000000008 /* AudioRingBufferIPC.swift */,
+			);
+			path = SharedIPC;
+			sourceTree = "<group>";
+		};
+		331000090000000000000009 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				220000000000000000000000 /* HolyDivider.app */,
+				220000150000000000000015 /* HolyDividerBroadcastExtension.appex */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		550000010000000000000001 /* HolyDivideriOS */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 660000020000000000000002 /* Build configuration list for PBXNativeTarget "HolyDivideriOS" */;
+			buildPhases = (
+				330000010000000000000001 /* Sources */,
+				330000020000000000000002 /* Frameworks */,
+				330000030000000000000003 /* Resources */,
+				330000050000000000000005 /* Embed Foundation Extensions */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				770000020000000000000002 /* PBXTargetDependency */,
+			);
+			name = HolyDivideriOS;
+			packageProductDependencies = (
+				440000020000000000000002 /* HolyDividerCore */,
+			);
+			productName = HolyDivider;
+			productReference = 220000000000000000000000 /* HolyDivider.app */;
+			productType = "com.apple.product-type.application";
+		};
+		550000020000000000000002 /* HolyDividerBroadcastExtension */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 660000030000000000000003 /* Build configuration list for PBXNativeTarget "HolyDividerBroadcastExtension" */;
+			buildPhases = (
+				330000060000000000000006 /* Sources */,
+				330000070000000000000007 /* Frameworks */,
+				330000080000000000000008 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = HolyDividerBroadcastExtension;
+			productName = HolyDividerBroadcastExtension;
+			productReference = 220000150000000000000015 /* HolyDividerBroadcastExtension.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		550000000000000000000000 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 2600;
+				LastUpgradeCheck = 2600;
+				TargetAttributes = {
+					550000010000000000000001 = {
+						CreatedOnToolsVersion = 27.2;
+					};
+					550000020000000000000002 = {
+						CreatedOnToolsVersion = 27.2;
+					};
+				};
+			};
+			buildConfigurationList = 660000010000000000000001 /* Build configuration list for PBXProject "HolyDivideriOS" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = "zh-Hans";
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				"zh-Hans",
+				Base,
+			);
+			mainGroup = 331000000000000000000000;
+			packageReferences = (
+				440000010000000000000001 /* XCLocalSwiftPackageReference "../../Packages/HolyDividerCore" */,
+			);
+			productRefGroup = 331000090000000000000009 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				550000010000000000000001 /* HolyDivideriOS */,
+				550000020000000000000002 /* HolyDividerBroadcastExtension */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		330000030000000000000003 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				110000090000000000000009 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		330000080000000000000008 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		330000010000000000000001 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				110000010000000000000001 /* HolyDivideriOSApp.swift in Sources */,
+				110000020000000000000002 /* iOSAppViewModel.swift in Sources */,
+				110000030000000000000003 /* iOSAudioCaptureProvider.swift in Sources */,
+				110000040000000000000004 /* SubtitlePiPController.swift in Sources */,
+				110000050000000000000005 /* iOSConsoleView.swift in Sources */,
+				110000060000000000000006 /* iOSSettingsSheetView.swift in Sources */,
+				110000070000000000000007 /* BroadcastPickerView.swift in Sources */,
+				110000080000000000000008 /* AudioRingBufferIPC.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		330000060000000000000006 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				110000110000000000000011 /* SampleHandler.swift in Sources */,
+				110000120000000000000012 /* AudioRingBufferIPC.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		770000020000000000000002 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 550000020000000000000002 /* HolyDividerBroadcastExtension */;
+			targetProxy = 770000010000000000000001 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		661000010000000000000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		661000020000000000000002 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		661000030000000000000003 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_ACCENT_COLOR_NAME = AccentColor;
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = HolyDivideriOS/Resources/HolyDivideriOS.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = V5KVDYMAQS;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = HolyDivideriOS/Resources/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.holydivider.ios;
+				PRODUCT_NAME = HolyDivider;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 6.0;
+			};
+			name = Debug;
+		};
+		661000040000000000000004 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_ACCENT_COLOR_NAME = AccentColor;
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = HolyDivideriOS/Resources/HolyDivideriOS.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = V5KVDYMAQS;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = HolyDivideriOS/Resources/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.holydivider.ios;
+				PRODUCT_NAME = HolyDivider;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 6.0;
+			};
+			name = Release;
+		};
+		661000050000000000000005 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = BroadcastExtension/BroadcastExtension.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = V5KVDYMAQS;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = BroadcastExtension/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.holydivider.ios.broadcast;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 6.0;
+			};
+			name = Debug;
+		};
+		661000060000000000000006 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = BroadcastExtension/BroadcastExtension.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = V5KVDYMAQS;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = BroadcastExtension/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.holydivider.ios.broadcast;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 6.0;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		660000010000000000000001 /* Build configuration list for PBXProject "HolyDivideriOS" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				661000010000000000000001 /* Debug */,
+				661000020000000000000002 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		660000020000000000000002 /* Build configuration list for PBXNativeTarget "HolyDivideriOS" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				661000030000000000000003 /* Debug */,
+				661000040000000000000004 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		660000030000000000000003 /* Build configuration list for PBXNativeTarget "HolyDividerBroadcastExtension" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				661000050000000000000005 /* Debug */,
+				661000060000000000000006 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		440000010000000000000001 /* XCLocalSwiftPackageReference "../../Packages/HolyDividerCore" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = ../../Packages/HolyDividerCore;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		440000020000000000000002 /* HolyDividerCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 440000010000000000000001 /* XCLocalSwiftPackageReference "../../Packages/HolyDividerCore" */;
+			productName = HolyDividerCore;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = 550000000000000000000000 /* Project object */;
+}

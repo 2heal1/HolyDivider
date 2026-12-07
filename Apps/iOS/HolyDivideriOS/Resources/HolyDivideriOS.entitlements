@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- TODO(AppGroups): 后续开通付费 Apple Developer 账号（$99/年）后恢复以下 App Groups 权限：
+	<key>com.apple.security.application-groups</key>
+	<array>
+		<string>group.com.holydivider.shared</string>
+	</array>
+	-->
+</dict>
+</plist>

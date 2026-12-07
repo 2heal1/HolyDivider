@@ -1,0 +1,345 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		AA1000010000000000000001 /* HolyDividerMacApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB1000010000000000000001 /* HolyDividerMacApp.swift */; };
+		AA1000020000000000000002 /* MacAppViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB1000020000000000000002 /* MacAppViewModel.swift */; };
+		AA1000030000000000000003 /* MacSystemAudioCapturer.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB1000030000000000000003 /* MacSystemAudioCapturer.swift */; };
+		AA1000040000000000000004 /* SubtitleOverlayController.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB1000040000000000000004 /* SubtitleOverlayController.swift */; };
+		AA1000050000000000000005 /* SubtitleOverlayView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB1000050000000000000005 /* SubtitleOverlayView.swift */; };
+		AA1000060000000000000006 /* MainConsoleView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB1000060000000000000006 /* MainConsoleView.swift */; };
+		AA1000070000000000000007 /* AudioSourcePickerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB1000070000000000000007 /* AudioSourcePickerView.swift */; };
+		AA1000080000000000000008 /* LanguagePackStatusView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB1000080000000000000008 /* LanguagePackStatusView.swift */; };
+		AA1000120000000000000012 /* EngineModelSectionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB1000130000000000000013 /* EngineModelSectionView.swift */; };
+		AA1000090000000000000009 /* VisualEffectView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB1000090000000000000009 /* VisualEffectView.swift */; };
+		AA1000100000000000000010 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = BB1000100000000000000010 /* Assets.xcassets */; };
+		AA1000110000000000000011 /* HolyDividerCore in Frameworks */ = {isa = PBXBuildFile; productRef = DD1000020000000000000002 /* HolyDividerCore */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		BB1000000000000000000000 /* HolyDivider.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = HolyDivider.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		BB1000010000000000000001 /* HolyDividerMacApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HolyDividerMacApp.swift; sourceTree = "<group>"; };
+		BB1000020000000000000002 /* MacAppViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacAppViewModel.swift; sourceTree = "<group>"; };
+		BB1000030000000000000003 /* MacSystemAudioCapturer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacSystemAudioCapturer.swift; sourceTree = "<group>"; };
+		BB1000040000000000000004 /* SubtitleOverlayController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SubtitleOverlayController.swift; sourceTree = "<group>"; };
+		BB1000050000000000000005 /* SubtitleOverlayView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SubtitleOverlayView.swift; sourceTree = "<group>"; };
+		BB1000060000000000000006 /* MainConsoleView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainConsoleView.swift; sourceTree = "<group>"; };
+		BB1000070000000000000007 /* AudioSourcePickerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioSourcePickerView.swift; sourceTree = "<group>"; };
+		BB1000080000000000000008 /* LanguagePackStatusView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LanguagePackStatusView.swift; sourceTree = "<group>"; };
+		BB1000130000000000000013 /* EngineModelSectionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EngineModelSectionView.swift; sourceTree = "<group>"; };
+		BB1000090000000000000009 /* VisualEffectView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VisualEffectView.swift; sourceTree = "<group>"; };
+		BB1000100000000000000010 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		BB1000110000000000000011 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		BB1000120000000000000012 /* HolyDividerMac.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = HolyDividerMac.entitlements; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		CC1000010000000000000001 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				AA1000110000000000000011 /* HolyDividerCore in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		CC2000000000000000000000 = {
+			isa = PBXGroup;
+			children = (
+				CC2000010000000000000001 /* HolyDividerMac */,
+				CC2000070000000000000007 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		CC2000010000000000000001 /* HolyDividerMac */ = {
+			isa = PBXGroup;
+			children = (
+				CC2000020000000000000002 /* App */,
+				CC2000030000000000000003 /* AudioCapture */,
+				CC2000040000000000000004 /* Overlay */,
+				CC2000050000000000000005 /* Views */,
+				CC2000060000000000000006 /* Resources */,
+			);
+			path = HolyDividerMac;
+			sourceTree = "<group>";
+		};
+		CC2000020000000000000002 /* App */ = {
+			isa = PBXGroup;
+			children = (
+				BB1000010000000000000001 /* HolyDividerMacApp.swift */,
+				BB1000020000000000000002 /* MacAppViewModel.swift */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+		CC2000030000000000000003 /* AudioCapture */ = {
+			isa = PBXGroup;
+			children = (
+				BB1000030000000000000003 /* MacSystemAudioCapturer.swift */,
+			);
+			path = AudioCapture;
+			sourceTree = "<group>";
+		};
+		CC2000040000000000000004 /* Overlay */ = {
+			isa = PBXGroup;
+			children = (
+				BB1000040000000000000004 /* SubtitleOverlayController.swift */,
+				BB1000050000000000000005 /* SubtitleOverlayView.swift */,
+			);
+			path = Overlay;
+			sourceTree = "<group>";
+		};
+		CC2000050000000000000005 /* Views */ = {
+			isa = PBXGroup;
+			children = (
+				BB1000060000000000000006 /* MainConsoleView.swift */,
+				BB1000070000000000000007 /* AudioSourcePickerView.swift */,
+				BB1000080000000000000008 /* LanguagePackStatusView.swift */,
+				BB1000130000000000000013 /* EngineModelSectionView.swift */,
+				BB1000090000000000000009 /* VisualEffectView.swift */,
+			);
+			path = Views;
+			sourceTree = "<group>";
+		};
+		CC2000060000000000000006 /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				BB1000100000000000000010 /* Assets.xcassets */,
+				BB1000110000000000000011 /* Info.plist */,
+				BB1000120000000000000012 /* HolyDividerMac.entitlements */,
+			);
+			path = Resources;
+			sourceTree = "<group>";
+		};
+		CC2000070000000000000007 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				BB1000000000000000000000 /* HolyDivider.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		EE1000010000000000000001 /* HolyDividerMac */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = FF1000020000000000000002 /* Build configuration list for PBXNativeTarget "HolyDividerMac" */;
+			buildPhases = (
+				CC3000010000000000000001 /* Sources */,
+				CC1000010000000000000001 /* Frameworks */,
+				CC3000020000000000000002 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = HolyDividerMac;
+			packageProductDependencies = (
+				DD1000020000000000000002 /* HolyDividerCore */,
+			);
+			productName = HolyDivider;
+			productReference = BB1000000000000000000000 /* HolyDivider.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		EE0000000000000000000000 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 2600;
+				LastUpgradeCheck = 2600;
+				TargetAttributes = {
+					EE1000010000000000000001 = {
+						CreatedOnToolsVersion = 27.2;
+					};
+				};
+			};
+			buildConfigurationList = FF1000010000000000000001 /* Build configuration list for PBXProject "HolyDividerMac" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = zh-Hans;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				"zh-Hans",
+				Base,
+			);
+			mainGroup = CC2000000000000000000000;
+			packageReferences = (
+				DD1000010000000000000001 /* XCLocalSwiftPackageReference "../../Packages/HolyDividerCore" */,
+			);
+			productRefGroup = CC2000070000000000000007 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				EE1000010000000000000001 /* HolyDividerMac */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		CC3000020000000000000002 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				AA1000100000000000000010 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		CC3000010000000000000001 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				AA1000010000000000000001 /* HolyDividerMacApp.swift in Sources */,
+				AA1000020000000000000002 /* MacAppViewModel.swift in Sources */,
+				AA1000030000000000000003 /* MacSystemAudioCapturer.swift in Sources */,
+				AA1000040000000000000004 /* SubtitleOverlayController.swift in Sources */,
+				AA1000050000000000000005 /* SubtitleOverlayView.swift in Sources */,
+				AA1000060000000000000006 /* MainConsoleView.swift in Sources */,
+				AA1000070000000000000007 /* AudioSourcePickerView.swift in Sources */,
+				AA1000080000000000000008 /* LanguagePackStatusView.swift in Sources */,
+				AA1000120000000000000012 /* EngineModelSectionView.swift in Sources */,
+				AA1000090000000000000009 /* VisualEffectView.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		FF2000010000000000000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				MACOSX_DEPLOYMENT_TARGET = 26.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 6.0;
+			};
+			name = Debug;
+		};
+		FF2000020000000000000002 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				MACOSX_DEPLOYMENT_TARGET = 26.0;
+				SDKROOT = macosx;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_VERSION = 6.0;
+			};
+			name = Release;
+		};
+		FF2000030000000000000003 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_ACCENT_COLOR_NAME = AccentColor;
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = HolyDividerMac/Resources/HolyDividerMac.entitlements;
+				CODE_SIGN_IDENTITY = "-";
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = HolyDividerMac/Resources/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.holydivider.macos;
+				PRODUCT_NAME = HolyDivider;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 6.0;
+			};
+			name = Debug;
+		};
+		FF2000040000000000000004 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_ACCENT_COLOR_NAME = AccentColor;
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = HolyDividerMac/Resources/HolyDividerMac.entitlements;
+				CODE_SIGN_IDENTITY = "-";
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = HolyDividerMac/Resources/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.holydivider.macos;
+				PRODUCT_NAME = HolyDivider;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 6.0;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		FF1000010000000000000001 /* Build configuration list for PBXProject "HolyDividerMac" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				FF2000010000000000000001 /* Debug */,
+				FF2000020000000000000002 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		FF1000020000000000000002 /* Build configuration list for PBXNativeTarget "HolyDividerMac" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				FF2000030000000000000003 /* Debug */,
+				FF2000040000000000000004 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		DD1000010000000000000001 /* XCLocalSwiftPackageReference "../../Packages/HolyDividerCore" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = ../../Packages/HolyDividerCore;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		DD1000020000000000000002 /* HolyDividerCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = DD1000010000000000000001 /* XCLocalSwiftPackageReference "../../Packages/HolyDividerCore" */;
+			productName = HolyDividerCore;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = EE0000000000000000000000 /* Project object */;
+}
