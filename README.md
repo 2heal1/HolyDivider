@@ -69,9 +69,7 @@ https://github.com/user-attachments/assets/62a70cc1-5118-4a66-ac6f-d985684bef55
 - **测试场景**：CNN 新闻直播（NVIDIA CEO 黄仁勋听证会问答）
 - **运行引擎**：`Apple SpeechAnalyzer` + `TranslationSession`
 
-![macOS 英译中新闻直播演示](docs/media/mac-en-zh-jensen.gif)
-
-**[▶ 点击观看高清有声原视频 (`mac-en-zh-jensen.mp4`)](https://github.com/2heal1/HolyDivider/releases/download/v0.1.0/mac-en-zh-jensen.mp4)**
+https://github.com/user-attachments/assets/28d270a9-3afa-4123-96ba-55f0329d6ea0
 
 ---
 
