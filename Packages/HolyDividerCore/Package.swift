@@ -16,6 +16,7 @@ let package = Package(
     dependencies: [
         .package(url: "https://github.com/Blaizzy/mlx-audio-swift.git", from: "0.2.2"),
         .package(url: "https://github.com/huggingface/swift-huggingface.git", from: "1.0.1"),
+        .package(url: "https://github.com/huggingface/swift-transformers.git", from: "1.4.0"),
         .package(url: "https://github.com/k2-fsa/sherpa-onnx.git", exact: "2.0.3")
     ],
     targets: [
@@ -25,6 +26,8 @@ let package = Package(
                 .product(name: "MLXAudioSTT", package: "mlx-audio-swift"),
                 .product(name: "MLXAudioCore", package: "mlx-audio-swift"),
                 .product(name: "HuggingFace", package: "swift-huggingface"),
+                .product(name: "Tokenizers", package: "swift-transformers"),
+                .product(name: "Hub", package: "swift-transformers"),
                 .product(name: "sherpa-onnx", package: "sherpa-onnx")
             ],
             swiftSettings: [

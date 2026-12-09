@@ -31,6 +31,7 @@ public struct LocalModelEntry: Identifiable, Sendable, Equatable {
 /// 跨端本地离线模型存储管理器：扫描、展示、手动清除以及启动自动清理已过期模型缓存
 public enum LocalModelStorageManager {
     private static let managedCategories = [
+        "HYMTModels",
         "CohereModels",
         "ReazonSpeechModels",
         "SenseVoiceModels",
@@ -142,15 +143,18 @@ public enum LocalModelStorageManager {
         // iOS 端当前唯一活跃本地模型：ReazonSpeech-k2-v2 INT8（旧 SenseVoice 等自动标记过期并回收）
         return !(category == "ReazonSpeechModels" && folderName == ReazonSpeechEngine.modelFolderName)
         #else
-        // macOS 端当前活跃本地模型：日语 Qwen3-ASR 0.6B (8-bit) 与韩语 Cohere Transcribe 2.0 Nano (8-bit)
+        // macOS 端当前活跃本地模型：日语 Qwen3-ASR 0.6B、韩语 Cohere 2.0 Nano 与可选意译引擎 HY-MT1.5 1.8B
         let isActiveJapanese = (category == "QwenASRModels" && folderName == "mlx-community__Qwen3-ASR-0.6B-8bit")
         let isActiveKorean = (category == "CohereModels" && folderName == CohereTranscribe2SpeechEngine.modelFolderName)
-        return !(isActiveJapanese || isActiveKorean)
+        let isActiveHYMT = (category == "HYMTModels" && folderName == HunyuanMTTranslationEngine.modelFolderName)
+        return !(isActiveJapanese || isActiveKorean || isActiveHYMT)
         #endif
     }
 
     private static func friendlyName(category: String, folderName: String) -> String {
         switch folderName {
+        case HunyuanMTTranslationEngine.modelFolderName:
+            return "意译增强 · HY-MT1.5 1.8B (4-bit)"
         case CohereTranscribe2SpeechEngine.modelFolderName:
             return "韩语高精语音包 · Cohere 2.0 Nano (8-bit)"
         case ReazonSpeechEngine.modelFolderName:

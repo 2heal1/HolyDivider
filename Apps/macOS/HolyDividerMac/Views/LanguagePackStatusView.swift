@@ -90,6 +90,9 @@ struct LanguagePackStatusView: View {
                     coordinator.requestSystemTranslationDownload()
                 }
 
+                // macOS 可选高精字幕意译增强（腾讯混元 HY-MT1.5-1.8B 4-bit，自动在定稿时做上下文自然意译）
+                hyMTProRow
+
                 // 本地已下载镜像管理入口（点击弹出完整列表，可查看并主动清理过期模型）
                 HStack(spacing: 6) {
                     let totalMB = coordinator.localModels.reduce(0) { $0 + $1.sizeMB }
@@ -128,6 +131,95 @@ struct LanguagePackStatusView: View {
         }
         .animation(reduceMotion ? nil : JoTokens.springControl, value: coordinator.languagePair)
         .animation(reduceMotion ? nil : JoTokens.springControl, value: coordinator.qwenASRModelStatus)
+    }
+
+    // MARK: - 可选字幕意译增强（腾讯 HY-MT1.5-1.8B 4-bit）
+
+    @ViewBuilder
+    private var hyMTProRow: some View {
+        switch coordinator.hyMTModelStatus {
+        case .installed:
+            HStack(spacing: 7) {
+                Circle()
+                    .fill(JoTokens.statusSuccess)
+                    .frame(width: 5.5, height: 5.5)
+
+                Text("意译增强 · HY-MT1.5")
+                    .font(.system(size: 11.5))
+                    .foregroundStyle(JoTokens.textSecondary)
+
+                Spacer()
+
+                if let sizeMB = coordinator.hyMTInstalledSizeMB {
+                    Text("\(sizeMB) MB")
+                        .font(.system(size: 10.5, design: .monospaced))
+                        .foregroundStyle(JoTokens.textMuted)
+                }
+
+                JoIconButton(
+                    systemName: "trash",
+                    help: "删除 HY-MT1.5 意译增强模型（回退系统直译）",
+                    size: 22,
+                    iconSize: 10.5
+                ) {
+                    Task { await coordinator.deleteHYMTModel() }
+                }
+            }
+
+        case .downloading(let progress):
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(spacing: 6) {
+                    Text(progress >= 0.91 ? "正在预热意译模型…" : "下载 HY-MT1.5 意译模型…")
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundStyle(JoTokens.textPrimary)
+                    Spacer()
+                    Text("\(Int(progress * 100))%")
+                        .font(.system(size: 10.5, design: .monospaced))
+                        .foregroundStyle(JoTokens.textSecondary)
+                    JoIconButton(
+                        systemName: "xmark",
+                        help: "取消下载",
+                        size: 20,
+                        iconSize: 9.5
+                    ) {
+                        coordinator.cancelHYMTDownload()
+                    }
+                }
+                ProgressView(value: progress, total: 1.0)
+                    .controlSize(.small)
+            }
+            .padding(10)
+            .background(
+                JoTokens.surfacePill,
+                in: RoundedRectangle(cornerRadius: JoTokens.radiusControl, style: .continuous)
+            )
+
+        default:
+            HStack(spacing: 7) {
+                Circle()
+                    .fill(JoTokens.textMuted.opacity(0.45))
+                    .frame(width: 5.5, height: 5.5)
+
+                Text("意译增强 (~970 MB)")
+                    .font(.system(size: 11.5))
+                    .foregroundStyle(JoTokens.textSecondary)
+                    .lineLimit(1)
+
+                Spacer()
+
+                Button("启用") {
+                    Task { await coordinator.downloadHYMTModel() }
+                }
+                .font(.system(size: 10.5, weight: .semibold))
+                .foregroundStyle(JoTokens.textPrimary)
+                .padding(.horizontal, 8)
+                .padding(.vertical, 3)
+                .background(JoTokens.surfacePill, in: Capsule())
+                .buttonStyle(JoSpringButtonStyle(.capsule))
+                .focusEffectDisabled()
+            }
+            .padding(.vertical, 2)
+        }
     }
 
     // MARK: - 日/韩单一按需语音包行

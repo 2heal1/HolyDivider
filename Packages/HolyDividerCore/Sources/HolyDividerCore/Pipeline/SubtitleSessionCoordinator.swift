@@ -20,6 +20,8 @@ public final class SubtitleSessionCoordinator {
     }
     public var qwenASRModelStatus: OfflineModelStatus = .needsDownload
     public var qwenASRInstalledSizeMB: Int?
+    public var hyMTModelStatus: OfflineModelStatus = .needsDownload
+    public var hyMTInstalledSizeMB: Int?
 
     /// 翻译引擎：Apple 原生毫秒级离线翻译（高精 / 极速）
     public var mtEngineKind: MTEngineKind {
@@ -57,6 +59,7 @@ public final class SubtitleSessionCoordinator {
     private let senseVoiceEngine: SenseVoiceSpeechEngine
     private let reazonSpeechEngine: ReazonSpeechEngine
     private let translationEngine: any TranslationEngine
+    private let hunyuanMTEngine: HunyuanMTTranslationEngine
     private let defaults: UserDefaults
     private var stabilizer = StreamStabilizer()
 
@@ -65,6 +68,7 @@ public final class SubtitleSessionCoordinator {
     private var volatileTranslationTask: Task<Void, Never>?
     private var translationPollTask: Task<Void, Never>?
     private var qwenDownloadTask: Task<Void, Never>?
+    private var hyMTDownloadTask: Task<Void, Never>?
     private var finalizationTasks: [Task<Void, Never>] = []
 
     private var lastTranslatedVolatileKey: (source: String, pair: LanguagePair, mode: MTEngineKind)?
@@ -87,6 +91,7 @@ public final class SubtitleSessionCoordinator {
         senseVoiceEngine: SenseVoiceSpeechEngine = SenseVoiceSpeechEngine(),
         reazonSpeechEngine: ReazonSpeechEngine = ReazonSpeechEngine(),
         translationEngine: any TranslationEngine = AppleTranslationEngine(),
+        hunyuanMTEngine: HunyuanMTTranslationEngine = HunyuanMTTranslationEngine(),
         defaults: UserDefaults = .standard
     ) {
         self.audioCapturer = audioCapturer
@@ -96,6 +101,7 @@ public final class SubtitleSessionCoordinator {
         self.senseVoiceEngine = senseVoiceEngine
         self.reazonSpeechEngine = reazonSpeechEngine
         self.translationEngine = translationEngine
+        self.hunyuanMTEngine = hunyuanMTEngine
         self.defaults = defaults
 
         let savedPair = Self.load(LanguagePair.self, key: PrefKeys.languagePair, from: defaults)
@@ -141,7 +147,10 @@ public final class SubtitleSessionCoordinator {
             await stop()
         }
         do {
-            if entry.category == "CohereModels" {
+            if entry.category == "HYMTModels" {
+                try await hunyuanMTEngine.deleteModel()
+                refreshHYMTModelStatus()
+            } else if entry.category == "CohereModels" {
                 try await cohereEngine.deleteModel()
             } else if entry.category == "ReazonSpeechModels" {
                 try await reazonSpeechEngine.deleteModel()
@@ -226,7 +235,69 @@ public final class SubtitleSessionCoordinator {
         }
     }
 
+    public func refreshHYMTModelStatus() {
+        if case .downloading = hyMTModelStatus { return }
+        if HunyuanMTTranslationEngine.isInstalled() {
+            hyMTModelStatus = .installed
+            hyMTInstalledSizeMB = HunyuanMTTranslationEngine.installedDiskSizeMB()
+        } else {
+            hyMTModelStatus = .needsDownload
+            hyMTInstalledSizeMB = nil
+        }
+    }
+
+    public func downloadHYMTModel() async {
+        guard hyMTDownloadTask == nil else { return }
+        let endpoint = downloadEndpoint
+        if case .error = phase { phase = .idle }
+        hyMTModelStatus = .downloading(0.02)
+
+        let task = Task { [weak self] in
+            guard let self else { return }
+            do {
+                try await self.hunyuanMTEngine.downloadAndPrepare(endpoint: endpoint) { [weak self] progress in
+                    Task { @MainActor [weak self] in
+                        guard let self else { return }
+                        self.hyMTModelStatus = .downloading(max(0.02, min(1.0, progress)))
+                    }
+                }
+                self.hyMTDownloadTask = nil
+                self.hyMTModelStatus = .installed
+                self.hyMTInstalledSizeMB = HunyuanMTTranslationEngine.installedDiskSizeMB()
+                self.refreshLocalModels()
+            } catch is CancellationError {
+                self.hyMTDownloadTask = nil
+                self.hyMTModelStatus = .needsDownload
+            } catch {
+                self.hyMTDownloadTask = nil
+                self.hyMTModelStatus = .needsDownload
+                self.phase = .error("意译增强模型下载失败（可切换下载源重试）：\(error.localizedDescription)")
+            }
+        }
+        hyMTDownloadTask = task
+        await task.value
+    }
+
+    public func cancelHYMTDownload() {
+        hyMTDownloadTask?.cancel()
+        hyMTDownloadTask = nil
+        hyMTModelStatus = .needsDownload
+    }
+
+    public func deleteHYMTModel() async {
+        do {
+            try await hunyuanMTEngine.deleteModel()
+            hyMTModelStatus = .needsDownload
+            hyMTInstalledSizeMB = nil
+            refreshLocalModels()
+        } catch {
+            phase = .error("删除意译增强模型失败：\(error.localizedDescription)")
+        }
+    }
+
     public func refreshAssetReadiness() async {
+        refreshHYMTModelStatus()
+        await hunyuanMTEngine.configure(endpoint: downloadEndpoint)
         if asrEngineKind == .cohereTranscribe2 {
             await cohereEngine.configure(endpoint: downloadEndpoint)
         } else if asrEngineKind == .reazonSpeechCPU {
@@ -467,6 +538,9 @@ public final class SubtitleSessionCoordinator {
             }
             guard let self else { return }
             async let mtWarm: Void = self.translationEngine.warmUp(pair: currentPair, mode: currentMT)
+            #if os(macOS)
+            async let hyWarm: Void = self.hunyuanMTEngine.prewarmIfInstalled(priority: .utility)
+            #endif
             if engineKind == .cohereTranscribe2 {
                 await self.cohereEngine.configure(endpoint: currentEndpoint)
                 await self.cohereEngine.prewarmIfInstalled(priority: .utility)
@@ -484,6 +558,9 @@ public final class SubtitleSessionCoordinator {
                 )
             }
             _ = await mtWarm
+            #if os(macOS)
+            _ = await hyWarm
+            #endif
             if !Task.isCancelled && self.languagePair == currentPair {
                 self.isEngineWarmedUp = true
             }
@@ -556,6 +633,9 @@ public final class SubtitleSessionCoordinator {
             do {
                 // 阶段 1：严格先完成模型预热与翻译引擎唤醒
                 async let mtWarm: Void = self.translationEngine.warmUp(pair: currentPair, mode: currentMTMode)
+                #if os(macOS)
+                async let hyWarm: Void = self.hunyuanMTEngine.prewarmIfInstalled(priority: .userInitiated)
+                #endif
                 if currentPair.optimalASREngine == .cohereTranscribe2 {
                     await self.cohereEngine.configure(endpoint: endpoint)
                     await self.cohereEngine.prewarmIfInstalled(priority: .userInitiated)
@@ -573,6 +653,9 @@ public final class SubtitleSessionCoordinator {
                     )
                 }
                 _ = await mtWarm
+                #if os(macOS)
+                _ = await hyWarm
+                #endif
                 if Task.isCancelled { return }
                 self.isEngineWarmedUp = true
 
@@ -844,12 +927,32 @@ public final class SubtitleSessionCoordinator {
         let task = Task { [weak self] in
             guard let self else { return }
             do {
-                let translated = try await self.translationEngine.translate(
+                let translated: String
+                #if os(macOS)
+                if HunyuanMTTranslationEngine.isInstalled(),
+                   let hyResult = try? await self.hunyuanMTEngine.translate(
+                       text: finalizedSource,
+                       pair: pair,
+                       contextHistory: context
+                   ),
+                   !hyResult.isEmpty {
+                    translated = hyResult
+                } else {
+                    translated = try await self.translationEngine.translate(
+                        text: finalizedSource,
+                        pair: pair,
+                        contextHistory: context,
+                        mode: mtMode
+                    )
+                }
+                #else
+                translated = try await self.translationEngine.translate(
                     text: finalizedSource,
                     pair: pair,
                     contextHistory: context,
                     mode: mtMode
                 )
+                #endif
                 guard !Task.isCancelled else { return }
 
                 let segment = SubtitleSegment(
