@@ -69,13 +69,17 @@ private final class HYKVCache {
     }
 }
 
+private struct HYRopeFreqsBuffer {
+    let freqs: MLXArray
+}
+
 private final class HYAttention: Module {
     let nHeads: Int
     let nKVHeads: Int
     let headDim: Int
     let scale: Float
     let useQKNorm: Bool
-    let ropeFreqs: MLXArray
+    private let ropeBuffer: HYRopeFreqsBuffer
 
     @ModuleInfo(key: "q_proj") var qProj: Linear
     @ModuleInfo(key: "k_proj") var kProj: Linear
@@ -112,7 +116,7 @@ private final class HYAttention: Module {
         let effectiveBase = Double(cfg.ropeTheta) * pow(alpha, dims / (dims - 2.0))
         let exponents = (0..<(hd / 2)).map { Float(2 * $0) / Float(hd) }
         let freqValues = exponents.map { Float(pow(effectiveBase, Double($0))) }
-        self.ropeFreqs = MLXArray(freqValues)
+        self.ropeBuffer = HYRopeFreqsBuffer(freqs: MLXArray(freqValues))
     }
 
     func callAsFunction(_ x: MLXArray, mask: MLXFast.ScaledDotProductAttentionMaskMode, cache: HYKVCache) -> MLXArray {
@@ -131,7 +135,7 @@ private final class HYAttention: Module {
             base: nil,
             scale: 1.0,
             offset: cache.offset,
-            freqs: ropeFreqs
+            freqs: ropeBuffer.freqs
         )
         keys = MLXFast.RoPE(
             keys,
@@ -140,7 +144,7 @@ private final class HYAttention: Module {
             base: nil,
             scale: 1.0,
             offset: cache.offset,
-            freqs: ropeFreqs
+            freqs: ropeBuffer.freqs
         )
 
         if useQKNorm, let qNorm = queryLayerNorm, let kNorm = keyLayerNorm {
@@ -506,7 +510,7 @@ public actor HunyuanMTTranslationEngine {
         return decoded
     }
 
-    /// 腾讯 HY-MT1.5 官方上下文翻译提示词模板（携带最近 25 秒内前 2-3 句原文）
+    /// 腾讯 HY-MT1.5 官方标准翻译提示词模板（1.8B 端侧模型采用单句纯净模板，避免小参数模型误把上文重复译出）
     public nonisolated static func buildOfficialPrompt(
         sourceText: String,
         pair: LanguagePair,
@@ -514,21 +518,7 @@ public actor HunyuanMTTranslationEngine {
         now: Date = Date()
     ) -> String {
         let targetLangName = pair.target.id == SupportedLanguage.chineseTraditional.id ? "繁体中文" : "中文"
-        let recentContexts = contextHistory
-            .suffix(3)
-            .filter {
-                $0.sourceLocaleIdentifier == pair.source.speechLocaleIdentifier
-                    && now.timeIntervalSince($0.timestamp) <= 25.0
-                    && !$0.sourceText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-            }
-            .map { $0.sourceText.trimmingCharacters(in: .whitespacesAndNewlines) }
-
-        if recentContexts.isEmpty {
-            return "将以下文本翻译为\(targetLangName)，注意只需要输出翻译后的结果，不要额外解释：\n\n\(sourceText)"
-        } else {
-            let contextBlock = recentContexts.joined(separator: "\n")
-            return "\(contextBlock)\n参考上面的信息，把下面的文本翻译成\(targetLangName)，注意不需要翻译上文，也不要额外解释：\n\(sourceText)"
-        }
+        return "将以下文本翻译为\(targetLangName)，注意只需要输出翻译后的结果，不要额外解释：\n\n\(sourceText)"
     }
 
     private func downloadFile(
