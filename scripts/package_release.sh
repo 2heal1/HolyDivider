@@ -25,6 +25,9 @@ xcodebuild \
   build | tail -n 15
 
 MAC_APP="${DERIVED_ROOT}/macOS/Build/Products/Release/HolyDivider.app"
+# 清理上游 onnxruntime.framework 中的冗余循环软链，避免用户在执行 xattr -cr 或严格验签时报错
+rm -f "${MAC_APP}/Contents/Frameworks/onnxruntime.framework/Versions/A/A" \
+      "${MAC_APP}/Contents/Frameworks/onnxruntime.framework/Versions/A/Resources/Resources"
 codesign --force --deep --sign - "${MAC_APP}"
 
 echo "==> [2/4] Packaging macOS .zip and .dmg..."
