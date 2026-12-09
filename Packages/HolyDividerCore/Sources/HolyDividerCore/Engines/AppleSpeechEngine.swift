@@ -89,7 +89,7 @@ public actor AppleSpeechEngine: SpeechTranscriberEngine {
         let transcriber = SpeechTranscriber(
             locale: supportedLocale,
             transcriptionOptions: [],
-            reportingOptions: [.volatileResults, .fastResults],
+            reportingOptions: [.volatileResults],
             attributeOptions: [.audioTimeRange]
         )
         let detector = SpeechDetector(

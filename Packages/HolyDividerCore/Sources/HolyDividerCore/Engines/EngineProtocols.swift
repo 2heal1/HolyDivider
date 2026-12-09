@@ -32,44 +32,30 @@ public enum ASREngineKind: String, CaseIterable, Identifiable, Sendable, Codable
     }
 }
 
-/// 按需离线语音包描述（macOS：日语 Qwen3-ASR 0.6B GPU / 韩语 Cohere Transcribe 2.0 Nano GPU；iOS：日语 Parakeet 0.6B INT8 纯 CPU）
+/// 按需离线语音包描述（macOS：日语 Qwen3-ASR 0.6B GPU；iOS：日语 Parakeet 0.6B INT8 纯 CPU）
 public enum Qwen3ASRModelVariant: String, CaseIterable, Identifiable, Sendable, Codable {
     case japaneseModel = "mlx-community/Qwen3-ASR-0.6B-8bit"
-    case koreanModel = "mlx-community/cohere-transcribe-2.0-nano-8bit"
 
     public var id: String { rawValue }
 
     public var repositoryID: String {
-        switch self {
-        case .japaneseModel:
-            #if os(iOS)
-            return ReazonSpeechEngine.repoIDString
-            #else
-            return rawValue
-            #endif
-        case .koreanModel:
-            return CohereTranscribe2SpeechEngine.repoIDString
-        }
+        #if os(iOS)
+        return ReazonSpeechEngine.repoIDString
+        #else
+        return rawValue
+        #endif
     }
 
     public var displayName: String {
-        switch self {
-        case .japaneseModel: return "日语语音包"
-        case .koreanModel: return "韩语语音包"
-        }
+        "日语语音包"
     }
 
     public var sizeHint: String {
-        switch self {
-        case .japaneseModel:
-            #if os(iOS)
-            return "~625 MB"
-            #else
-            return "~650 MB"
-            #endif
-        case .koreanModel:
-            return "~540 MB"
-        }
+        #if os(iOS)
+        return "~625 MB"
+        #else
+        return "~650 MB"
+        #endif
     }
 
     public var isLargeModel: Bool {

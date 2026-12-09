@@ -118,28 +118,19 @@ public struct LanguagePair: Hashable, Sendable, Codable {
 
     public static let englishToChinese = LanguagePair(source: .english, target: .chineseSimplified)
     public static let japaneseToChinese = LanguagePair(source: .japanese, target: .chineseSimplified)
-    public static let koreanToChinese = LanguagePair(source: .korean, target: .chineseSimplified)
 
-    /// 跨平台语种预设：macOS 支持 英/日/韩 → 中；iOS 聚焦高精 英/日 → 中
-    #if os(iOS)
+    /// 聚焦高精度、低延迟双语种：英语 → 中文、日语 → 中文
     public static let quickPresets: [LanguagePair] = [
         .englishToChinese,
         .japaneseToChinese
     ]
-    #else
-    public static let quickPresets: [LanguagePair] = [
-        .englishToChinese,
-        .japaneseToChinese,
-        .koreanToChinese
-    ]
-    #endif
 
     public var badgeText: String {
         "\(source.shortCode) → \(target.shortCode)"
     }
 
     /// 按平台与语种自动匹配最优离线语音识别引擎：
-    /// - 英语（双端）与韩语（macOS）：Apple 原生 SpeechAnalyzer（跑在 Apple Neural Engine，0 额外下载、毫秒级流式，且与 Metal GPU 意译零争抢）
+    /// - 英语（双端）：Apple 原生 SpeechAnalyzer（Apple Neural Engine，0 额外下载、毫秒级流式）
     /// - 日语：macOS 用 Qwen3-ASR 0.6B GPU；iOS 用 Parakeet 0.6B INT8 纯 CPU
     public var optimalASREngine: ASREngineKind {
         guard source.id == SupportedLanguage.japanese.id else {
@@ -152,7 +143,7 @@ public struct LanguagePair: Hashable, Sendable, Codable {
         #endif
     }
 
-    /// 需要按需下载第三方语音权重的语种（英语与 macOS 韩语均走系统原生，免额外下载返回 nil）
+    /// 需要按需下载第三方语音权重的语种（英语免额外下载返回 nil）
     public var requiredQwenVariant: Qwen3ASRModelVariant? {
         source.id == SupportedLanguage.japanese.id ? .japaneseModel : nil
     }
