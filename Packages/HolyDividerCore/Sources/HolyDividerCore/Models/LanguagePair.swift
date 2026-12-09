@@ -118,12 +118,21 @@ public struct LanguagePair: Hashable, Sendable, Codable {
 
     public static let englishToChinese = LanguagePair(source: .english, target: .chineseSimplified)
     public static let japaneseToChinese = LanguagePair(source: .japanese, target: .chineseSimplified)
+    public static let koreanToChinese = LanguagePair(source: .korean, target: .chineseSimplified)
 
-    /// 聚焦高精度双语种：英语 → 中文、日语 → 中文（暂不支持韩语）
+    /// 跨平台语种预设：macOS 支持 英/日/韩 → 中；iOS 聚焦高精 英/日 → 中
+    #if os(iOS)
     public static let quickPresets: [LanguagePair] = [
         .englishToChinese,
         .japaneseToChinese
     ]
+    #else
+    public static let quickPresets: [LanguagePair] = [
+        .englishToChinese,
+        .japaneseToChinese,
+        .koreanToChinese
+    ]
+    #endif
 
     public var badgeText: String {
         "\(source.shortCode) → \(target.shortCode)"
@@ -131,21 +140,41 @@ public struct LanguagePair: Hashable, Sendable, Codable {
 
     /// 按平台与语种自动匹配最优离线语音识别引擎：
     /// - 英语：两端均用 Apple 原生离线（0 下载、毫秒级）
-    /// - 日语：macOS 用 Qwen3-ASR 0.6B GPU 满血版；iOS 用 ReazonSpeech-k2-v2 INT8 纯 CPU（35,000h 日语专训 Zipformer-Transducer，后台无 GPU 禁令与系统限流）
+    /// - 日语：macOS 用 Qwen3-ASR 0.6B GPU；iOS 用 Parakeet 0.6B INT8 纯 CPU
+    /// - 韩语：macOS 用 Cohere Transcribe 2.0 Nano (8-bit, ~540 MB) Metal GPU（CER 2.67%，极速高精）
     public var optimalASREngine: ASREngineKind {
-        guard source.id == SupportedLanguage.japanese.id else {
+        switch source.id {
+        case SupportedLanguage.japanese.id:
+            #if os(iOS)
+            return .reazonSpeechCPU
+            #else
+            return .qwen3ASR
+            #endif
+        case SupportedLanguage.korean.id:
+            #if os(iOS)
+            return .appleSpeechAnalyzer
+            #else
+            return .cohereTranscribe2
+            #endif
+        default:
             return .appleSpeechAnalyzer
         }
-        #if os(iOS)
-        return .reazonSpeechCPU
-        #else
-        return .qwen3ASR
-        #endif
     }
 
     /// 需要按需下载本地权重的语种（英语免额外下载返回 nil）
     public var requiredQwenVariant: Qwen3ASRModelVariant? {
-        source.id == SupportedLanguage.japanese.id ? .japaneseModel : nil
+        switch source.id {
+        case SupportedLanguage.japanese.id:
+            return .japaneseModel
+        case SupportedLanguage.korean.id:
+            #if os(iOS)
+            return nil
+            #else
+            return .koreanModel
+            #endif
+        default:
+            return nil
+        }
     }
 }
 

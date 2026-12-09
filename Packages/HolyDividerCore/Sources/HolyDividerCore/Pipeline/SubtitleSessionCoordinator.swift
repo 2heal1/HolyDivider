@@ -53,6 +53,7 @@ public final class SubtitleSessionCoordinator {
     private let audioCapturer: any AudioCaptureProvider
     private let appleSpeechEngine: any SpeechTranscriberEngine
     private let qwenASREngine: Qwen3ASRSpeechEngine
+    private let cohereEngine: CohereTranscribe2SpeechEngine
     private let senseVoiceEngine: SenseVoiceSpeechEngine
     private let reazonSpeechEngine: ReazonSpeechEngine
     private let translationEngine: any TranslationEngine
@@ -82,6 +83,7 @@ public final class SubtitleSessionCoordinator {
         audioCapturer: any AudioCaptureProvider,
         appleSpeechEngine: any SpeechTranscriberEngine = AppleSpeechEngine(),
         qwenASREngine: Qwen3ASRSpeechEngine = Qwen3ASRSpeechEngine(),
+        cohereEngine: CohereTranscribe2SpeechEngine = CohereTranscribe2SpeechEngine(),
         senseVoiceEngine: SenseVoiceSpeechEngine = SenseVoiceSpeechEngine(),
         reazonSpeechEngine: ReazonSpeechEngine = ReazonSpeechEngine(),
         translationEngine: any TranslationEngine = AppleTranslationEngine(),
@@ -90,6 +92,7 @@ public final class SubtitleSessionCoordinator {
         self.audioCapturer = audioCapturer
         self.appleSpeechEngine = appleSpeechEngine
         self.qwenASREngine = qwenASREngine
+        self.cohereEngine = cohereEngine
         self.senseVoiceEngine = senseVoiceEngine
         self.reazonSpeechEngine = reazonSpeechEngine
         self.translationEngine = translationEngine
@@ -112,6 +115,7 @@ public final class SubtitleSessionCoordinator {
         switch asrEngineKind {
         case .appleSpeechAnalyzer: return appleSpeechEngine
         case .qwen3ASR: return qwenASREngine
+        case .cohereTranscribe2: return cohereEngine
         case .senseVoiceCPU: return senseVoiceEngine
         case .reazonSpeechCPU: return reazonSpeechEngine
         }
@@ -137,7 +141,9 @@ public final class SubtitleSessionCoordinator {
             await stop()
         }
         do {
-            if entry.category == "ReazonSpeechModels" {
+            if entry.category == "CohereModels" {
+                try await cohereEngine.deleteModel()
+            } else if entry.category == "ReazonSpeechModels" {
                 try await reazonSpeechEngine.deleteModel()
             } else if entry.category == "SenseVoiceModels" {
                 try await senseVoiceEngine.deleteModel()
@@ -185,7 +191,15 @@ public final class SubtitleSessionCoordinator {
             return
         }
         if case .downloading = qwenASRModelStatus { return }
-        if asrEngineKind == .reazonSpeechCPU {
+        if asrEngineKind == .cohereTranscribe2 {
+            if CohereTranscribe2SpeechEngine.isInstalled() {
+                qwenASRModelStatus = .installed
+                qwenASRInstalledSizeMB = CohereTranscribe2SpeechEngine.installedDiskSizeMB()
+            } else {
+                qwenASRModelStatus = .needsDownload
+                qwenASRInstalledSizeMB = nil
+            }
+        } else if asrEngineKind == .reazonSpeechCPU {
             if ReazonSpeechEngine.isInstalled() {
                 qwenASRModelStatus = .installed
                 qwenASRInstalledSizeMB = ReazonSpeechEngine.installedDiskSizeMB()
@@ -213,7 +227,9 @@ public final class SubtitleSessionCoordinator {
     }
 
     public func refreshAssetReadiness() async {
-        if asrEngineKind == .reazonSpeechCPU {
+        if asrEngineKind == .cohereTranscribe2 {
+            await cohereEngine.configure(endpoint: downloadEndpoint)
+        } else if asrEngineKind == .reazonSpeechCPU {
             await reazonSpeechEngine.configure(endpoint: downloadEndpoint)
         } else if asrEngineKind == .senseVoiceCPU {
             await senseVoiceEngine.configure(endpoint: downloadEndpoint)
@@ -225,7 +241,7 @@ public final class SubtitleSessionCoordinator {
         let pair = languagePair
         let speechStatus: OfflineModelStatus
         switch pair.optimalASREngine {
-        case .qwen3ASR, .senseVoiceCPU, .reazonSpeechCPU:
+        case .qwen3ASR, .cohereTranscribe2, .senseVoiceCPU, .reazonSpeechCPU:
             speechStatus = qwenASRModelStatus
         case .appleSpeechAnalyzer:
             speechStatus = await appleSpeechEngine.checkAssetStatus(for: pair.source.speechLocale)
@@ -280,7 +296,19 @@ public final class SubtitleSessionCoordinator {
         let task = Task { [weak self] in
             guard let self else { return }
             do {
-                if engineKind == .reazonSpeechCPU {
+                if engineKind == .cohereTranscribe2 {
+                    try await self.cohereEngine.downloadAndPrepare(
+                        endpoint: endpoint
+                    ) { [weak self] progress in
+                        Task { @MainActor [weak self] in
+                            guard let self, self.asrEngineKind == .cohereTranscribe2 else { return }
+                            let clamped = max(0.02, min(1.0, progress))
+                            self.qwenASRModelStatus = .downloading(clamped)
+                            self.assetReadiness.speech = .downloading(clamped)
+                        }
+                    }
+                    self.qwenInstalledCleanupAndRefresh(sizeMB: CohereTranscribe2SpeechEngine.installedDiskSizeMB())
+                } else if engineKind == .reazonSpeechCPU {
                     try await self.reazonSpeechEngine.downloadAndPrepare(
                         endpoint: endpoint
                     ) { [weak self] progress in
@@ -360,7 +388,9 @@ public final class SubtitleSessionCoordinator {
             await stop()
         }
         do {
-            if asrEngineKind == .reazonSpeechCPU {
+            if asrEngineKind == .cohereTranscribe2 {
+                try await cohereEngine.deleteModel()
+            } else if asrEngineKind == .reazonSpeechCPU {
                 try await reazonSpeechEngine.deleteModel()
             } else if asrEngineKind == .senseVoiceCPU {
                 try await senseVoiceEngine.deleteModel()
@@ -437,7 +467,10 @@ public final class SubtitleSessionCoordinator {
             }
             guard let self else { return }
             async let mtWarm: Void = self.translationEngine.warmUp(pair: currentPair, mode: currentMT)
-            if engineKind == .reazonSpeechCPU {
+            if engineKind == .cohereTranscribe2 {
+                await self.cohereEngine.configure(endpoint: currentEndpoint)
+                await self.cohereEngine.prewarmIfInstalled(priority: .utility)
+            } else if engineKind == .reazonSpeechCPU {
                 await self.reazonSpeechEngine.configure(endpoint: currentEndpoint)
                 await self.reazonSpeechEngine.prewarmIfInstalled(priority: .utility)
             } else if engineKind == .senseVoiceCPU {
@@ -523,7 +556,10 @@ public final class SubtitleSessionCoordinator {
             do {
                 // 阶段 1：严格先完成模型预热与翻译引擎唤醒
                 async let mtWarm: Void = self.translationEngine.warmUp(pair: currentPair, mode: currentMTMode)
-                if currentPair.optimalASREngine == .reazonSpeechCPU {
+                if currentPair.optimalASREngine == .cohereTranscribe2 {
+                    await self.cohereEngine.configure(endpoint: endpoint)
+                    await self.cohereEngine.prewarmIfInstalled(priority: .userInitiated)
+                } else if currentPair.optimalASREngine == .reazonSpeechCPU {
                     await self.reazonSpeechEngine.configure(endpoint: endpoint)
                     await self.reazonSpeechEngine.prewarmIfInstalled(priority: .userInitiated)
                 } else if currentPair.optimalASREngine == .senseVoiceCPU {
@@ -602,6 +638,7 @@ public final class SubtitleSessionCoordinator {
 
         await appleSpeechEngine.stopStreaming()
         await qwenASREngine.stopStreaming()
+        await cohereEngine.stopStreaming()
         await senseVoiceEngine.stopStreaming()
         await reazonSpeechEngine.stopStreaming()
         await audioCapturer.stopCapture()

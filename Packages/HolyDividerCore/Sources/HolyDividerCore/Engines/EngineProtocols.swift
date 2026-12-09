@@ -1,10 +1,11 @@
 import AVFoundation
 import Foundation
 
-/// 语音识别引擎（Apple 离线 / macOS Qwen3-ASR GPU / iOS ReazonSpeech INT8 纯 CPU 后台安全）
+/// 语音识别引擎（Apple 离线 / macOS Qwen3-ASR & Cohere 2 Nano GPU / iOS Parakeet INT8 纯 CPU）
 public enum ASREngineKind: String, CaseIterable, Identifiable, Sendable, Codable {
     case appleSpeechAnalyzer
     case qwen3ASR
+    case cohereTranscribe2
     case senseVoiceCPU
     case reazonSpeechCPU
 
@@ -14,8 +15,9 @@ public enum ASREngineKind: String, CaseIterable, Identifiable, Sendable, Codable
         switch self {
         case .appleSpeechAnalyzer: return "Apple 离线"
         case .qwen3ASR: return "Qwen3-ASR"
+        case .cohereTranscribe2: return "Cohere 2 Nano"
         case .senseVoiceCPU: return "SenseVoice"
-        case .reazonSpeechCPU: return "ReazonSpeech"
+        case .reazonSpeechCPU: return "Parakeet"
         }
     }
 
@@ -23,36 +25,51 @@ public enum ASREngineKind: String, CaseIterable, Identifiable, Sendable, Codable
         switch self {
         case .appleSpeechAnalyzer: return "Apple"
         case .qwen3ASR: return "Qwen3"
+        case .cohereTranscribe2: return "Cohere2"
         case .senseVoiceCPU: return "SenseVoice"
-        case .reazonSpeechCPU: return "Reazon"
+        case .reazonSpeechCPU: return "Parakeet"
         }
     }
 }
 
-/// 收敛后的按需离线日语语音包描述（macOS 用 Qwen3-ASR 0.6B GPU，iOS 用 ReazonSpeech-k2-v2 INT8 纯 CPU）
+/// 按需离线语音包描述（macOS：日语 Qwen3-ASR 0.6B GPU / 韩语 Cohere Transcribe 2.0 Nano GPU；iOS：日语 Parakeet 0.6B INT8 纯 CPU）
 public enum Qwen3ASRModelVariant: String, CaseIterable, Identifiable, Sendable, Codable {
     case japaneseModel = "mlx-community/Qwen3-ASR-0.6B-8bit"
+    case koreanModel = "mlx-community/cohere-transcribe-2.0-nano-8bit"
 
     public var id: String { rawValue }
 
     public var repositoryID: String {
-        #if os(iOS)
-        return ReazonSpeechEngine.repoIDString
-        #else
-        return rawValue
-        #endif
+        switch self {
+        case .japaneseModel:
+            #if os(iOS)
+            return ReazonSpeechEngine.repoIDString
+            #else
+            return rawValue
+            #endif
+        case .koreanModel:
+            return CohereTranscribe2SpeechEngine.repoIDString
+        }
     }
 
     public var displayName: String {
-        "日语语音包"
+        switch self {
+        case .japaneseModel: return "日语语音包"
+        case .koreanModel: return "韩语语音包"
+        }
     }
 
     public var sizeHint: String {
-        #if os(iOS)
-        return "~625 MB"
-        #else
-        return "~650 MB"
-        #endif
+        switch self {
+        case .japaneseModel:
+            #if os(iOS)
+            return "~625 MB"
+            #else
+            return "~650 MB"
+            #endif
+        case .koreanModel:
+            return "~540 MB"
+        }
     }
 
     public var isLargeModel: Bool {

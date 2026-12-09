@@ -14,7 +14,7 @@ let package = Package(
         )
     ],
     dependencies: [
-        .package(url: "https://github.com/Blaizzy/mlx-audio-swift.git", from: "0.2.1"),
+        .package(url: "https://github.com/Blaizzy/mlx-audio-swift.git", from: "0.2.2"),
         .package(url: "https://github.com/huggingface/swift-huggingface.git", from: "1.0.1"),
         .package(url: "https://github.com/k2-fsa/sherpa-onnx.git", exact: "2.0.3")
     ],

@@ -1,5 +1,5 @@
 {
-  "originHash" : "16746b33b7959a2f539cab79c5a2529b4ce2cdbf2bf60e8c6c2888f7467f2ab1",
+  "originHash" : "20261bef6644f2090f830788545f8cca5223c39c4756775e76066db105cccd77",
   "pins" : [
     {
       "identity" : "eventsource",
@@ -15,8 +15,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Blaizzy/mlx-audio-swift.git",
       "state" : {
-        "revision" : "ff174ab2e961aa7516dedecf273be54c24b6426d",
-        "version" : "0.2.1"
+        "revision" : "ea001a1087a813abd1d73d7267fb9f807bddb319",
+        "version" : "0.2.2"
       }
     },
     {
