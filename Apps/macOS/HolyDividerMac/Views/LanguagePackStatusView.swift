@@ -72,7 +72,7 @@ struct LanguagePackStatusView: View {
                     qwenVoicePackRow(variant: variant)
                 } else {
                     systemAssetRow(
-                        title: "英语语音包",
+                        title: "系统语音识别 (\(coordinator.languagePair.source.shortCode))",
                         status: coordinator.assetReadiness.speech,
                         isBackgroundPolling: false,
                         actionTitle: "下载"

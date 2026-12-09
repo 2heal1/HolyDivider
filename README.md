@@ -26,9 +26,8 @@
 
 - **100% 纯端侧离线运行**：针对 Apple Silicon Mac 与 iPhone 硬件边界深度调优，断网可用、零隐私泄露。
 - **跨平台最优离线引擎自动路由**（macOS 支持 **`EN → 中`** / **`JA → 中`** / **`KO → 中`**，iOS 聚焦 **`EN → 中`** 与 **`JA → 中`**）：
-  - **英语 → 中文（macOS & iOS）**：基于 Apple 原生 `SpeechAnalyzer` + `TranslationSession`（预览低延迟 + 定稿高精双通道混排），**0 额外模型下载**，毫秒级出字。
-  - **日语 → 中文（macOS）**：基于 **MLX `Qwen3-ASR 0.6B (8-bit)`** Metal GPU 异步流水线（`~650 MB`）+ 前文关键词上下文联动翻译。
-  - **韩语 → 中文（macOS）**：基于 **MLX `Cohere Transcribe 2.0 Nano (8-bit)`** Metal GPU 流水线（`~540 MB`，FLEURS 韩语 CER `2.67%`，自带 `.clean` 清洗与原生标点）+ 端侧离线翻译。
+  - **英语 / 韩语 → 中文（macOS & iOS 英语）**：基于 Apple 原生 `SpeechAnalyzer`（Apple Neural Engine，**0 额外模型下载**、毫秒级流式出字）+ `TranslationSession` / 可选 `HY-MT1.5-1.8B` 端侧意译增强。
+  - **日语 → 中文（macOS）**：基于 **MLX `Qwen3-ASR 0.6B (8-bit)`** Metal GPU 异步流水线（`~650 MB`）+ 离线翻译 / 可选 `HY-MT1.5-1.8B` 意译增强。
   - **日语 → 中文（iOS）**：基于 **NVIDIA `Parakeet 0.6B JA (INT8)`**（`sherpa-onnx` ARM64 NEON 纯 CPU 推理，`~625 MB`，35,000 小时日语口语专训 + 原生标点），**彻底规避 iOS 后台禁用 Metal GPU 导致的崩溃以及系统后台语音 11s 批处理限流**。
 - **macOS 全局/单应用纯音频内录 + 穿透悬浮字幕**：基于 `CoreAudio Process Tap` 直接抓取系统或指定浏览器/播放器声音（**完全无需「屏幕录制」权限**，仅需「仅系统音频录制」权限，支持静音/戴耳机看片），鼠标穿透不挡操作。
 - **iOS 免付费开发者账号跨 App 画中画字幕**：
@@ -78,9 +77,8 @@ https://github.com/user-attachments/assets/28d270a9-3afa-4123-96ba-55f0329d6ea0
 
 | 平台 | 语种方向 | 离线语音识别 (ASR) | 硬件后端 | 按需语音包体积 | 离线机器翻译 (MT) |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **macOS** | `EN → 中` | Apple `SpeechAnalyzer` | Apple Neural Engine | **0 MB**（系统内置） | `TranslationSession`（极速预览 + 高精定稿） |
-| **macOS** | `JA → 中` | `Qwen3-ASR 0.6B (8-bit)` (`mlx-audio-swift`) | Metal GPU 异步流水线 | **~650 MB**（支持 HF 国内镜像） | `TranslationSession` + 前文锚点上下文联动 |
-| **macOS** | `KO → 中` | `Cohere Transcribe 2.0 Nano (8-bit)` (`mlx-audio-swift`) | Metal GPU 极速流水线 | **~540 MB**（支持 HF 国内镜像） | `TranslationSession` + 前文锚点上下文联动 |
+| **macOS** | `EN / KO → 中` | Apple `SpeechAnalyzer` | Apple Neural Engine | **0 MB**（系统内置） | `TranslationSession` + 可选 `HY-MT1.5-1.8B` 意译 |
+| **macOS** | `JA → 中` | `Qwen3-ASR 0.6B (8-bit)` (`mlx-audio-swift`) | Metal GPU 异步流水线 | **~650 MB**（支持 HF 国内镜像） | `TranslationSession` + 可选 `HY-MT1.5-1.8B` 意译 |
 | **iOS** | `EN → 中` | Apple `SpeechAnalyzer` | Apple Neural Engine | **0 MB**（系统内置） | `TranslationSession` + 画中画悬浮渲染 |
 | **iOS** | `JA → 中` | `NVIDIA Parakeet 0.6B JA (INT8)` (`sherpa-onnx`) | ARM64 NEON 纯 CPU（后台永不崩） | **~625 MB**（支持 HF 国内镜像） | `TranslationSession` + 前文锚点上下文联动 |
 

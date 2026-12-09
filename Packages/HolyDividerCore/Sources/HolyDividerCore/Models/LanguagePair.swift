@@ -139,42 +139,22 @@ public struct LanguagePair: Hashable, Sendable, Codable {
     }
 
     /// 按平台与语种自动匹配最优离线语音识别引擎：
-    /// - 英语：两端均用 Apple 原生离线（0 下载、毫秒级）
+    /// - 英语（双端）与韩语（macOS）：Apple 原生 SpeechAnalyzer（跑在 Apple Neural Engine，0 额外下载、毫秒级流式，且与 Metal GPU 意译零争抢）
     /// - 日语：macOS 用 Qwen3-ASR 0.6B GPU；iOS 用 Parakeet 0.6B INT8 纯 CPU
-    /// - 韩语：macOS 用 Cohere Transcribe 2.0 Nano (8-bit, ~540 MB) Metal GPU（CER 2.67%，极速高精）
     public var optimalASREngine: ASREngineKind {
-        switch source.id {
-        case SupportedLanguage.japanese.id:
-            #if os(iOS)
-            return .reazonSpeechCPU
-            #else
-            return .qwen3ASR
-            #endif
-        case SupportedLanguage.korean.id:
-            #if os(iOS)
-            return .appleSpeechAnalyzer
-            #else
-            return .cohereTranscribe2
-            #endif
-        default:
+        guard source.id == SupportedLanguage.japanese.id else {
             return .appleSpeechAnalyzer
         }
+        #if os(iOS)
+        return .reazonSpeechCPU
+        #else
+        return .qwen3ASR
+        #endif
     }
 
-    /// 需要按需下载本地权重的语种（英语免额外下载返回 nil）
+    /// 需要按需下载第三方语音权重的语种（英语与 macOS 韩语均走系统原生，免额外下载返回 nil）
     public var requiredQwenVariant: Qwen3ASRModelVariant? {
-        switch source.id {
-        case SupportedLanguage.japanese.id:
-            return .japaneseModel
-        case SupportedLanguage.korean.id:
-            #if os(iOS)
-            return nil
-            #else
-            return .koreanModel
-            #endif
-        default:
-            return nil
-        }
+        source.id == SupportedLanguage.japanese.id ? .japaneseModel : nil
     }
 }
 

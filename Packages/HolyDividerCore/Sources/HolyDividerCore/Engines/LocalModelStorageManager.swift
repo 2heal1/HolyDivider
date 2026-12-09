@@ -143,11 +143,10 @@ public enum LocalModelStorageManager {
         // iOS 端当前唯一活跃本地模型：ReazonSpeech-k2-v2 INT8（旧 SenseVoice 等自动标记过期并回收）
         return !(category == "ReazonSpeechModels" && folderName == ReazonSpeechEngine.modelFolderName)
         #else
-        // macOS 端当前活跃本地模型：日语 Qwen3-ASR 0.6B、韩语 Cohere 2.0 Nano 与可选意译引擎 HY-MT1.5 1.8B
+        // macOS 端当前活跃本地模型：日语 Qwen3-ASR 0.6B 与可选意译引擎 HY-MT1.5 1.8B（旧 Cohere 450M 自动标记过期回收）
         let isActiveJapanese = (category == "QwenASRModels" && folderName == "mlx-community__Qwen3-ASR-0.6B-8bit")
-        let isActiveKorean = (category == "CohereModels" && folderName == CohereTranscribe2SpeechEngine.modelFolderName)
         let isActiveHYMT = (category == "HYMTModels" && folderName == HunyuanMTTranslationEngine.modelFolderName)
-        return !(isActiveJapanese || isActiveKorean || isActiveHYMT)
+        return !(isActiveJapanese || isActiveHYMT)
         #endif
     }
 
@@ -156,7 +155,7 @@ public enum LocalModelStorageManager {
         case HunyuanMTTranslationEngine.modelFolderName:
             return "意译增强 · HY-MT1.5 1.8B (4-bit)"
         case CohereTranscribe2SpeechEngine.modelFolderName:
-            return "韩语高精语音包 · Cohere 2.0 Nano (8-bit)"
+            return "韩语旧语音包 · Cohere 2.0 Nano"
         case ReazonSpeechEngine.modelFolderName:
             return "日语高精语音包 · Parakeet 0.6B (INT8)"
         case "DeL-TaiseiOzaki__sherpa-onnx-zipformer-ja-reazonspeech-2024-08-01":
