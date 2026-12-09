@@ -15,6 +15,10 @@ public actor AppleSpeechEngine: SpeechTranscriberEngine {
     private var converterSourceFormat: AVAudioFormat?
     private var latestResultEndTime: CMTime = .zero
     private var silenceFinalizeTask: Task<Void, Never>?
+    private var fedSamplesCount: Int64 = 0
+    private var targetSampleRate: Double = 16_000
+    private var lastFinalizedAudioSeconds: Double = 0
+    private var rollingSpeechRMS: Float = 0.08
 
     public init() {}
 
@@ -85,7 +89,7 @@ public actor AppleSpeechEngine: SpeechTranscriberEngine {
         let transcriber = SpeechTranscriber(
             locale: supportedLocale,
             transcriptionOptions: [],
-            reportingOptions: [.volatileResults],
+            reportingOptions: [.volatileResults, .fastResults],
             attributeOptions: [.audioTimeRange]
         )
         let detector = SpeechDetector(
@@ -125,17 +129,25 @@ public actor AppleSpeechEngine: SpeechTranscriberEngine {
         self.activeAnalyzer = analyzer
         self.inputContinuation = inputCont
         self.latestResultEndTime = .zero
+        self.fedSamplesCount = 0
+        self.targetSampleRate = max(1, targetFormat.sampleRate)
+        self.lastFinalizedAudioSeconds = 0
+        self.rollingSpeechRMS = 0.08
 
         let (eventStream, eventCont) = AsyncThrowingStream<SpeechEngineEvent, Error>.makeStream()
 
-        // 1. 消费音频流并实时重采样送入 SpeechAnalyzer
+        // 1. 消费音频流并实时重采样送入 SpeechAnalyzer；在连续 BGM 场景下按 3.6s-5.0s 窗口主动触发 finalize，彻底杜绝 11 秒批处理滞后
         feedTask = Task { [weak self] in
             do {
                 for try await chunk in audioStream {
                     if Task.isCancelled { break }
                     guard let self else { break }
-                    if let input = await self.convertToAnalyzerInput(chunk, targetFormat: targetFormat) {
+                    if let (input, frameCount) = await self.convertToAnalyzerInput(chunk, targetFormat: targetFormat) {
                         inputCont.yield(input)
+                        await self.advanceFedAudioAndAutoFinalizeIfNeeded(
+                            frameCount: frameCount,
+                            rmsLevel: chunk.rmsLevel
+                        )
                     }
                 }
                 inputCont.finish()
@@ -171,7 +183,7 @@ public actor AppleSpeechEngine: SpeechTranscriberEngine {
             do {
                 for try await result in transcriber.results {
                     if Task.isCancelled { break }
-                    await self?.recordResultEndTime(result.range.end)
+                    await self?.recordResultEndTime(result.range.end, isFinal: result.isFinal)
                     let plainText = String(result.text.characters)
                         .trimmingCharacters(in: .whitespacesAndNewlines)
                     if !plainText.isEmpty {
@@ -223,12 +235,38 @@ public actor AppleSpeechEngine: SpeechTranscriberEngine {
         converter = nil
         converterSourceFormat = nil
         latestResultEndTime = .zero
+        fedSamplesCount = 0
+        lastFinalizedAudioSeconds = 0
     }
 
-    private func recordResultEndTime(_ time: CMTime) {
+    private func recordResultEndTime(_ time: CMTime, isFinal: Bool) {
         if time.isNumeric && time > latestResultEndTime {
             latestResultEndTime = time
         }
+        if isFinal && time.isNumeric {
+            let secs = CMTimeGetSeconds(time)
+            if secs > lastFinalizedAudioSeconds {
+                lastFinalizedAudioSeconds = secs
+            }
+        }
+    }
+
+    private func advanceFedAudioAndAutoFinalizeIfNeeded(frameCount: Int64, rmsLevel: Float) async {
+        fedSamplesCount += frameCount
+        if rmsLevel >= 0.008 {
+            rollingSpeechRMS = rollingSpeechRMS * 0.92 + rmsLevel * 0.08
+        }
+        let fedSeconds = Double(fedSamplesCount) / targetSampleRate
+        let elapsedSinceFinalize = fedSeconds - lastFinalizedAudioSeconds
+
+        // 综艺/视频持续 BGM 导致 SpeechDetector 不触发静音时，在 3.6s 后的换气波谷或 5.0s 上限主动 finalize
+        let isValleyDip = rmsLevel < max(0.010, rollingSpeechRMS * 0.45)
+        let shouldAutoFinalize = (elapsedSinceFinalize >= 3.6 && isValleyDip) || elapsedSinceFinalize >= 5.0
+        guard shouldAutoFinalize else { return }
+
+        lastFinalizedAudioSeconds = fedSeconds
+        let cutTime = CMTime(value: fedSamplesCount, timescale: Int32(targetSampleRate))
+        await finalizeAnalyzer(through: cutTime)
     }
 
     private func handleVADUpdate(isSpeaking: Bool, endTime: CMTime) {
@@ -240,7 +278,7 @@ public actor AppleSpeechEngine: SpeechTranscriberEngine {
             guard cutTime.isNumeric, CMTimeGetSeconds(cutTime) > 0 else { return }
             silenceFinalizeTask?.cancel()
             silenceFinalizeTask = Task { [weak self] in
-                try? await Task.sleep(for: .milliseconds(500))
+                try? await Task.sleep(for: .milliseconds(450))
                 if Task.isCancelled { return }
                 await self?.finalizeAnalyzer(through: cutTime)
             }
@@ -249,6 +287,10 @@ public actor AppleSpeechEngine: SpeechTranscriberEngine {
 
     private func finalizeAnalyzer(through time: CMTime) async {
         guard let analyzer = activeAnalyzer else { return }
+        let secs = CMTimeGetSeconds(time)
+        if secs.isFinite && secs > lastFinalizedAudioSeconds {
+            lastFinalizedAudioSeconds = secs
+        }
         try? await analyzer.finalize(through: time)
     }
 
@@ -257,10 +299,10 @@ public actor AppleSpeechEngine: SpeechTranscriberEngine {
     private func convertToAnalyzerInput(
         _ chunk: CapturedAudioChunk,
         targetFormat: AVAudioFormat
-    ) -> AnalyzerInput? {
+    ) -> (AnalyzerInput, Int64)? {
         let sourceFormat = chunk.buffer.format
         if sourceFormat == targetFormat {
-            return AnalyzerInput(buffer: chunk.buffer)
+            return (AnalyzerInput(buffer: chunk.buffer), Int64(chunk.buffer.frameLength))
         }
 
         if converter == nil || converterSourceFormat != sourceFormat {
@@ -301,6 +343,6 @@ public actor AppleSpeechEngine: SpeechTranscriberEngine {
         guard status != .error, error == nil, outputBuffer.frameLength > 0 else {
             return nil
         }
-        return AnalyzerInput(buffer: outputBuffer)
+        return (AnalyzerInput(buffer: outputBuffer), Int64(outputBuffer.frameLength))
     }
 }
