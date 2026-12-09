@@ -44,15 +44,16 @@ public actor CohereTranscribe2SpeechEngine: SpeechTranscriberEngine {
     private var isCurrentlySpeaking: Bool = false
     private var lastSpeechDate: Date?
     private var lastVolatileEmitDate: Date?
+    private var hasDispatchedFirstJob: Bool = false
 
-    // 针对韩语 SOV 长句与 Cohere 2 Nano 极速 GPU 推理调优的自适应 VAD + 波谷切句参数
+    // 对齐 Mac 日语极速节奏：低延迟预览 + 紧凑波谷切句（避免综艺持续 BGM 下憋 4-6 秒才出句）
     private var noiseFloorRMS: Float = 0.003
     private var rollingSpeechRMS: Float = 0.08
     private let minVadEnergyThreshold: Float = 0.0045
-    private let silenceCommitSeconds: TimeInterval = 0.45
-    private let softValleyWindowSeconds: Double = 4.2
-    private let maxContinuousWindowSeconds: Double = 6.5
-    private let previewIntervalSeconds: TimeInterval = 0.70
+    private let silenceCommitSeconds: TimeInterval = 0.30
+    private let softValleyWindowSeconds: Double = 2.3
+    private let maxContinuousWindowSeconds: Double = 3.3
+    private let previewIntervalSeconds: TimeInterval = 0.45
 
     public init() {
         self.targetAudioFormat = AVAudioFormat(
@@ -221,6 +222,7 @@ public actor CohereTranscribe2SpeechEngine: SpeechTranscriberEngine {
         preSpeechSamples.removeAll(keepingCapacity: true)
         noiseFloorRMS = 0.003
         rollingSpeechRMS = 0.08
+        hasDispatchedFirstJob = false
 
         let queue = SenseVoiceSpeechEngine.DecodeJobQueue()
         self.jobQueue = queue
@@ -446,12 +448,14 @@ public actor CohereTranscribe2SpeechEngine: SpeechTranscriberEngine {
         let bufferedSeconds = Double(activeSamples.count) / targetSampleRate
         let silenceDuration = lastSpeechDate.map { now.timeIntervalSince($0) } ?? 0
 
-        let shouldCommitBySilence = silenceDuration >= silenceCommitSeconds && bufferedSeconds >= 0.45
-        let valleyThreshold = max(minVadEnergyThreshold * 1.35, rollingSpeechRMS * 0.40)
-        let shouldCommitBySoftValley = bufferedSeconds >= softValleyWindowSeconds && chunk.rmsLevel < valleyThreshold
-        let shouldCommitByMaxWindow = bufferedSeconds >= maxContinuousWindowSeconds
+        let effectiveMaxWindow = hasDispatchedFirstJob ? maxContinuousWindowSeconds : 1.6
+        let shouldCommitBySilence = silenceDuration >= silenceCommitSeconds && bufferedSeconds >= 0.38
+        let valleyThreshold = max(minVadEnergyThreshold * 1.35, rollingSpeechRMS * 0.42)
+        let shouldCommitBySoftValley = hasDispatchedFirstJob && bufferedSeconds >= softValleyWindowSeconds && chunk.rmsLevel < valleyThreshold
+        let shouldCommitByMaxWindow = bufferedSeconds >= effectiveMaxWindow
 
         if shouldCommitBySilence {
+            hasDispatchedFirstJob = true
             let snapshot = activeSamples
             resetBuffers()
             eventCont.yield(.speechActivity(isSpeaking: false))
@@ -460,9 +464,10 @@ public actor CohereTranscribe2SpeechEngine: SpeechTranscriberEngine {
         }
 
         if shouldCommitBySoftValley || shouldCommitByMaxWindow {
+            hasDispatchedFirstJob = true
             let splitIndex = SenseVoiceSpeechEngine.findMinimumEnergySplitIndex(
                 in: activeSamples,
-                searchTrailingSamples: Int(targetSampleRate * 1.0),
+                searchTrailingSamples: Int(targetSampleRate * 0.65),
                 minKeepTrailingSamples: Int(targetSampleRate * 0.08)
             )
             let snapshot = Array(activeSamples[..<splitIndex])
@@ -472,7 +477,7 @@ public actor CohereTranscribe2SpeechEngine: SpeechTranscriberEngine {
             return
         }
 
-        if bufferedSeconds >= 0.65 {
+        if bufferedSeconds >= 0.45 {
             let sinceLast = lastVolatileEmitDate.map { now.timeIntervalSince($0) } ?? .infinity
             if sinceLast >= previewIntervalSeconds {
                 lastVolatileEmitDate = now
