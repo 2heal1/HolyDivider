@@ -178,7 +178,7 @@ public enum HolyDividerError: LocalizedError, Sendable {
         case .translationPackNotInstalled(let pair):
             return "「\(pair)」离线翻译语言包尚未安装，请先点击下载翻译包。"
         case .audioPermissionDenied:
-            return "未获得系统音频录制权限，请在「系统设置 → 隐私与安全性 → 录屏与系统录音」中允许 HolyDivider。"
+            return "未获得系统音频录制权限，请在「系统设置 → 隐私与安全性 → 仅系统音频录制」中允许 HolyDivider。"
         case .audioCaptureFailed(let detail):
             return "音频采集失败：\(detail)"
         case .audioFormatNegotiationFailed:

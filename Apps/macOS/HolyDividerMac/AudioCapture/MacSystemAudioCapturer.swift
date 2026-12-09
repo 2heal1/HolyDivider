@@ -1,19 +1,27 @@
+import AppKit
 import AVFoundation
-import CoreMedia
+import CoreAudio
 import Foundation
 import HolyDividerCore
-import ScreenCaptureKit
 
-/// macOS 音频采集器：基于 ScreenCaptureKit 实现系统全局 / 指定 App 内录，并支持麦克风测试源
+/// macOS 纯音频采集器：基于 CoreAudio Process Tap (`AudioHardwareCreateProcessTap`) 实现系统全局 / 指定 App 纯音频内录
+/// - 完全脱离 ScreenCaptureKit，无需「屏幕录制」权限，仅需 macOS「仅系统音频录制」权限
+/// - 支持全局单声道混音采集、按进程/BundleID（自动覆盖浏览器音频子进程）定向采集，以及麦克风输入
 public final class MacSystemAudioCapturer: NSObject, AudioCaptureProvider, @unchecked Sendable {
     private let stateLock = NSLock()
-    private var scStream: SCStream?
+    private var tapID: AudioObjectID = AudioObjectID(kAudioObjectUnknown)
+    private var aggregateDeviceID: AudioObjectID = AudioObjectID(kAudioObjectUnknown)
+    private var ioProcID: AudioDeviceIOProcID?
     private var audioEngine: AVAudioEngine?
     private var continuation: AsyncThrowingStream<CapturedAudioChunk, Error>.Continuation?
-    private let sampleQueue = DispatchQueue(label: "com.holydivider.audio.capture", qos: .userInteractive)
+    private let sampleQueue = DispatchQueue(label: "com.holydivider.audio.processtap", qos: .userInteractive)
 
     public override init() {
         super.init()
+    }
+
+    deinit {
+        tearDownProcessTapSync()
     }
 
     public func availableSources() async throws -> [AudioSourceDescriptor] {
@@ -22,45 +30,38 @@ public final class MacSystemAudioCapturer: NSObject, AudioCaptureProvider, @unch
             .microphoneDefault
         ]
 
-        let shareable = try await SCShareableContent.excludingDesktopWindows(
-            false,
-            onScreenWindowsOnly: false
-        )
-
         let selfBundleId = Bundle.main.bundleIdentifier
-        let ignoredBundlePrefixes = [
-            "com.apple.WindowManager",
-            "com.apple.controlcenter",
-            "com.apple.notificationcenterui",
-            "com.apple.dock",
-            "com.apple.Spotlight",
-            "com.apple.loginwindow"
-        ]
-
-        let apps = shareable.applications
-            .filter { app in
-                let name = app.applicationName.trimmingCharacters(in: .whitespacesAndNewlines)
-                guard !name.isEmpty else { return false }
-                if let selfBundleId, app.bundleIdentifier == selfBundleId { return false }
-                if ignoredBundlePrefixes.contains(where: { app.bundleIdentifier.hasPrefix($0) }) {
-                    return false
+        let runningApps = await MainActor.run {
+            NSWorkspace.shared.runningApplications
+                .filter { app in
+                    guard app.activationPolicy == .regular else { return false }
+                    guard let name = app.localizedName?.trimmingCharacters(in: .whitespacesAndNewlines),
+                          !name.isEmpty else { return false }
+                    if let selfBundleId, app.bundleIdentifier == selfBundleId { return false }
+                    return true
                 }
-                return true
-            }
-            .sorted { $0.applicationName.localizedCaseInsensitiveCompare($1.applicationName) == .orderedAscending }
+                .map { app in
+                    (
+                        pid: app.processIdentifier,
+                        name: app.localizedName ?? "",
+                        bundleID: app.bundleIdentifier ?? ""
+                    )
+                }
+                .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+        }
 
-        var seenBundleIDs = Set<String>()
-        for app in apps {
-            let uniqueKey = app.bundleIdentifier.isEmpty ? "pid-\(app.processID)" : app.bundleIdentifier
-            guard seenBundleIDs.insert(uniqueKey).inserted else { continue }
+        var seenKeys = Set<String>()
+        for app in runningApps {
+            let uniqueKey = app.bundleID.isEmpty ? "pid-\(app.pid)" : app.bundleID
+            guard seenKeys.insert(uniqueKey).inserted else { continue }
             result.append(
                 AudioSourceDescriptor(
-                    id: "app-\(app.processID)-\(uniqueKey)",
-                    title: app.applicationName,
-                    subtitle: "仅采集该应用声音（隔离其他通知音）",
+                    id: "app-\(app.pid)-\(uniqueKey)",
+                    title: app.name,
+                    subtitle: "仅采集该应用声音（无需录屏权限）",
                     kind: .application,
-                    bundleIdentifier: app.bundleIdentifier,
-                    processID: app.processID
+                    bundleIdentifier: app.bundleID,
+                    processID: app.pid
                 )
             )
         }
@@ -84,31 +85,33 @@ public final class MacSystemAudioCapturer: NSObject, AudioCaptureProvider, @unch
             }
         }
 
-        switch source.kind {
-        case .microphone:
-            try startMicrophoneCapture()
-        case .systemWide, .application:
-            try await startScreenCaptureAudio(for: source)
-        case .iosBroadcastExtension:
-            throw HolyDividerError.audioCaptureFailed("macOS 端不支持 iOS ReplayKit 音源。")
+        do {
+            switch source.kind {
+            case .microphone:
+                try startMicrophoneCapture()
+            case .systemWide, .application:
+                try startCoreAudioProcessTap(for: source)
+            case .iosBroadcastExtension:
+                throw HolyDividerError.audioCaptureFailed("macOS 端不支持 iOS ReplayKit 音源。")
+            }
+        } catch {
+            await stopCapture()
+            throw error
         }
 
         return stream
     }
 
     public func stopCapture() async {
-        let (streamToStop, engineToStop, contToFinish) = withLock { () -> (
-            SCStream?,
+        let (engineToStop, contToFinish) = withLock { () -> (
             AVAudioEngine?,
             AsyncThrowingStream<CapturedAudioChunk, Error>.Continuation?
         ) in
-            let s = self.scStream
             let e = self.audioEngine
             let c = self.continuation
-            self.scStream = nil
             self.audioEngine = nil
             self.continuation = nil
-            return (s, e, c)
+            return (e, c)
         }
 
         if let engineToStop {
@@ -116,89 +119,266 @@ public final class MacSystemAudioCapturer: NSObject, AudioCaptureProvider, @unch
             engineToStop.stop()
         }
 
-        if let streamToStop {
-            try? await streamToStop.stopCapture()
-        }
-
+        tearDownProcessTapSync()
         contToFinish?.finish()
     }
 
-    // MARK: - ScreenCaptureKit 系统/应用音频内录
+    // MARK: - CoreAudio Process Tap 纯音频内录（零录屏权限）
 
-    private func startScreenCaptureAudio(for source: AudioSourceDescriptor) async throws {
-        let shareable: SCShareableContent
-        do {
-            shareable = try await SCShareableContent.excludingDesktopWindows(
-                false,
-                onScreenWindowsOnly: false
-            )
-        } catch {
-            throw HolyDividerError.audioPermissionDenied
-        }
-
-        guard let display = shareable.displays.first else {
-            throw HolyDividerError.audioCaptureFailed("未检测到可用显示器上下文。")
-        }
-
-        let selfBundleId = Bundle.main.bundleIdentifier
-        let filter: SCContentFilter
+    private func startCoreAudioProcessTap(for source: AudioSourceDescriptor) throws {
+        let tapDesc: CATapDescription
 
         switch source.kind {
         case .application:
-            let matchedApp = shareable.applications.first { app in
-                if let pid = source.processID, app.processID == pid { return true }
-                if let bundle = source.bundleIdentifier, !bundle.isEmpty, app.bundleIdentifier == bundle {
-                    return true
-                }
-                return false
-            }
-            guard let targetApp = matchedApp else {
-                throw HolyDividerError.audioCaptureFailed("未找到正在运行的「\(source.title)」，请确认该应用已打开后刷新音源。")
-            }
-            filter = SCContentFilter(
-                display: display,
-                including: [targetApp],
-                exceptingWindows: []
+            let matchedProcessIDs = Self.resolveAudioProcessObjectIDs(
+                targetPID: source.processID,
+                targetBundleID: source.bundleIdentifier
             )
+            tapDesc = CATapDescription(monoMixdownOfProcesses: matchedProcessIDs)
+            tapDesc.name = "HolyDivider App Audio Tap (\(source.title))"
+            // macOS 26 原生支持按 BundleID 绑定与自动恢复，即使目标浏览器尚未出声或子进程重启也能无缝接管
+            if let bundleID = source.bundleIdentifier, !bundleID.isEmpty {
+                var bundleList = [bundleID]
+                if bundleID == "com.apple.Safari" {
+                    bundleList.append("com.apple.WebKit.GPU")
+                    bundleList.append("com.apple.WebKit.WebContent")
+                } else {
+                    bundleList.append("\(bundleID).helper")
+                    bundleList.append("\(bundleID).helper.renderer")
+                }
+                tapDesc.bundleIDs = bundleList
+                tapDesc.isProcessRestoreEnabled = true
+            }
 
         default:
-            let excludedApps = shareable.applications.filter { app in
-                guard let selfBundleId else { return false }
-                return app.bundleIdentifier == selfBundleId
-            }
-            filter = SCContentFilter(
-                display: display,
-                excludingApplications: excludedApps,
-                exceptingWindows: []
-            )
+            let excludedSelf = Self.selfAudioProcessObjectIDs()
+            tapDesc = CATapDescription(monoGlobalTapButExcludeProcesses: excludedSelf)
+            tapDesc.name = "HolyDivider System Audio Tap"
         }
 
-        let config = SCStreamConfiguration()
-        config.capturesAudio = true
-        config.excludesCurrentProcessAudio = true
-        config.sampleRate = 48_000
-        config.channelCount = 2
-        // 将画面采集压至最低开销且不挂载视频输出回调
-        config.width = 2
-        config.height = 2
-        config.minimumFrameInterval = CMTime(value: 1, timescale: 1)
-        config.showsCursor = false
+        let tapUUID = UUID()
+        tapDesc.uuid = tapUUID
+        tapDesc.isPrivate = true
+        tapDesc.muteBehavior = .unmuted
 
-        let stream = SCStream(filter: filter, configuration: config, delegate: self)
-        try stream.addStreamOutput(self, type: .audio, sampleHandlerQueue: sampleQueue)
+        var createdTapID = AudioObjectID(kAudioObjectUnknown)
+        let tapStatus = AudioHardwareCreateProcessTap(tapDesc, &createdTapID)
+        guard tapStatus == noErr, createdTapID != AudioObjectID(kAudioObjectUnknown) else {
+            throw HolyDividerError.audioPermissionDenied
+        }
 
-        do {
-            try await stream.startCapture()
-        } catch {
+        // 读取 Tap 原生 PCM 流格式
+        var tapASBD = AudioStreamBasicDescription()
+        var formatSize = UInt32(MemoryLayout<AudioStreamBasicDescription>.size)
+        var formatAddr = AudioObjectPropertyAddress(
+            mSelector: kAudioTapPropertyFormat,
+            mScope: kAudioObjectPropertyScopeGlobal,
+            mElement: kAudioObjectPropertyElementMain
+        )
+        let fmtStatus = AudioObjectGetPropertyData(createdTapID, &formatAddr, 0, nil, &formatSize, &tapASBD)
+        guard fmtStatus == noErr,
+              let tapFormat = AVAudioFormat(streamDescription: &tapASBD) else {
+            AudioHardwareDestroyProcessTap(createdTapID)
+            throw HolyDividerError.audioFormatNegotiationFailed
+        }
+
+        // 创建仅包含该 Tap 的私有 Aggregate Device（不挂载输出子设备，切耳机/改音量零干扰）
+        let subTapDict: [String: Any] = [
+            kAudioSubTapUIDKey: tapUUID.uuidString,
+            kAudioSubTapDriftCompensationKey: true
+        ]
+        let aggDesc: [String: Any] = [
+            kAudioAggregateDeviceNameKey: "HolyDivider Process Tap Device",
+            kAudioAggregateDeviceUIDKey: "com.holydivider.agg.\(UUID().uuidString)",
+            kAudioAggregateDeviceTapListKey: [subTapDict],
+            kAudioAggregateDeviceTapAutoStartKey: true,
+            kAudioAggregateDeviceIsPrivateKey: true
+        ]
+
+        var createdAggID = AudioObjectID(kAudioObjectUnknown)
+        let aggStatus = AudioHardwareCreateAggregateDevice(aggDesc as CFDictionary, &createdAggID)
+        guard aggStatus == noErr, createdAggID != AudioObjectID(kAudioObjectUnknown) else {
+            AudioHardwareDestroyProcessTap(createdTapID)
+            throw HolyDividerError.audioCaptureFailed("无法创建系统音频聚合设备（错误码 \(aggStatus)）。")
+        }
+
+        // 挂载 IOProc 实时读取 PCM 回调
+        var createdIOProcID: AudioDeviceIOProcID?
+        let ioStatus = AudioDeviceCreateIOProcIDWithBlock(
+            &createdIOProcID,
+            createdAggID,
+            sampleQueue
+        ) { [weak self] _, inInputData, _, _, _ in
+            guard let self else { return }
+            guard let pcmBuffer = Self.makePCMBuffer(from: inInputData, format: tapFormat) else {
+                return
+            }
+            let rms = Self.computeRMS(pcmBuffer)
+            self.yieldChunk(CapturedAudioChunk(
+                buffer: pcmBuffer,
+                rmsLevel: rms,
+                timestamp: Date().timeIntervalSince1970
+            ))
+        }
+
+        guard ioStatus == noErr, let validIOProc = createdIOProcID else {
+            AudioHardwareDestroyAggregateDevice(createdAggID)
+            AudioHardwareDestroyProcessTap(createdTapID)
+            throw HolyDividerError.audioCaptureFailed("无法挂载系统音频读取回调（错误码 \(ioStatus)）。")
+        }
+
+        let startStatus = AudioDeviceStart(createdAggID, validIOProc)
+        guard startStatus == noErr else {
+            AudioDeviceDestroyIOProcID(createdAggID, validIOProc)
+            AudioHardwareDestroyAggregateDevice(createdAggID)
+            AudioHardwareDestroyProcessTap(createdTapID)
             throw HolyDividerError.audioPermissionDenied
         }
 
         withLock {
-            self.scStream = stream
+            self.tapID = createdTapID
+            self.aggregateDeviceID = createdAggID
+            self.ioProcID = validIOProc
         }
     }
 
-    // MARK: - 麦克风测试源
+    private func tearDownProcessTapSync() {
+        let (oldTapID, oldAggID, oldIOProcID) = withLock { () -> (
+            AudioObjectID,
+            AudioObjectID,
+            AudioDeviceIOProcID?
+        ) in
+            let t = self.tapID
+            let a = self.aggregateDeviceID
+            let p = self.ioProcID
+            self.tapID = AudioObjectID(kAudioObjectUnknown)
+            self.aggregateDeviceID = AudioObjectID(kAudioObjectUnknown)
+            self.ioProcID = nil
+            return (t, a, p)
+        }
+
+        if oldAggID != AudioObjectID(kAudioObjectUnknown) {
+            if let oldIOProcID {
+                _ = AudioDeviceStop(oldAggID, oldIOProcID)
+                _ = AudioDeviceDestroyIOProcID(oldAggID, oldIOProcID)
+            }
+            _ = AudioHardwareDestroyAggregateDevice(oldAggID)
+        }
+        if oldTapID != AudioObjectID(kAudioObjectUnknown) {
+            _ = AudioHardwareDestroyProcessTap(oldTapID)
+        }
+    }
+
+    // MARK: - CoreAudio 音频进程映射辅助
+
+    private static func selfAudioProcessObjectIDs() -> [AudioObjectID] {
+        var pid = getpid()
+        var processObj = AudioObjectID(kAudioObjectUnknown)
+        var size = UInt32(MemoryLayout<AudioObjectID>.size)
+        var addr = AudioObjectPropertyAddress(
+            mSelector: kAudioHardwarePropertyTranslatePIDToProcessObject,
+            mScope: kAudioObjectPropertyScopeGlobal,
+            mElement: kAudioObjectPropertyElementMain
+        )
+        let status = AudioObjectGetPropertyData(
+            AudioObjectID(kAudioObjectSystemObject),
+            &addr,
+            UInt32(MemoryLayout<pid_t>.size),
+            &pid,
+            &size,
+            &processObj
+        )
+        if status == noErr && processObj != AudioObjectID(kAudioObjectUnknown) {
+            return [processObj]
+        }
+        return []
+    }
+
+    private static func resolveAudioProcessObjectIDs(
+        targetPID: Int32?,
+        targetBundleID: String?
+    ) -> [AudioObjectID] {
+        var addr = AudioObjectPropertyAddress(
+            mSelector: kAudioHardwarePropertyProcessObjectList,
+            mScope: kAudioObjectPropertyScopeGlobal,
+            mElement: kAudioObjectPropertyElementMain
+        )
+        var dataSize: UInt32 = 0
+        guard AudioObjectGetPropertyDataSize(
+            AudioObjectID(kAudioObjectSystemObject),
+            &addr,
+            0,
+            nil,
+            &dataSize
+        ) == noErr, dataSize > 0 else {
+            return []
+        }
+
+        let count = Int(dataSize) / MemoryLayout<AudioObjectID>.size
+        var processObjects = [AudioObjectID](repeating: 0, count: count)
+        guard AudioObjectGetPropertyData(
+            AudioObjectID(kAudioObjectSystemObject),
+            &addr,
+            0,
+            nil,
+            &dataSize,
+            &processObjects
+        ) == noErr else {
+            return []
+        }
+
+        let normalizedTargetBundle = targetBundleID?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        var matched: [AudioObjectID] = []
+
+        for obj in processObjects {
+            if let targetPID, pidOfAudioProcess(obj) == targetPID {
+                matched.append(obj)
+                continue
+            }
+            guard !normalizedTargetBundle.isEmpty,
+                  let procBundle = bundleIDOfAudioProcess(obj),
+                  !procBundle.isEmpty else {
+                continue
+            }
+            if procBundle == normalizedTargetBundle
+                || procBundle.hasPrefix(normalizedTargetBundle + ".")
+                || (normalizedTargetBundle == "com.apple.Safari" && procBundle.hasPrefix("com.apple.WebKit")) {
+                matched.append(obj)
+            }
+        }
+        return matched
+    }
+
+    private static func pidOfAudioProcess(_ objectID: AudioObjectID) -> pid_t? {
+        var pid: pid_t = 0
+        var size = UInt32(MemoryLayout<pid_t>.size)
+        var addr = AudioObjectPropertyAddress(
+            mSelector: kAudioProcessPropertyPID,
+            mScope: kAudioObjectPropertyScopeGlobal,
+            mElement: kAudioObjectPropertyElementMain
+        )
+        guard AudioObjectGetPropertyData(objectID, &addr, 0, nil, &size, &pid) == noErr else {
+            return nil
+        }
+        return pid
+    }
+
+    private static func bundleIDOfAudioProcess(_ objectID: AudioObjectID) -> String? {
+        var cfStr: Unmanaged<CFString>?
+        var size = UInt32(MemoryLayout<Unmanaged<CFString>?>.size)
+        var addr = AudioObjectPropertyAddress(
+            mSelector: kAudioProcessPropertyBundleID,
+            mScope: kAudioObjectPropertyScopeGlobal,
+            mElement: kAudioObjectPropertyElementMain
+        )
+        guard AudioObjectGetPropertyData(objectID, &addr, 0, nil, &size, &cfStr) == noErr,
+              let value = cfStr?.takeRetainedValue() else {
+            return nil
+        }
+        return value as String
+    }
+
+    // MARK: - 麦克风输入
 
     private func startMicrophoneCapture() throws {
         let engine = AVAudioEngine()
@@ -228,20 +408,11 @@ public final class MacSystemAudioCapturer: NSObject, AudioCaptureProvider, @unch
         }
     }
 
-    // MARK: - 线程安全辅助
+    // MARK: - 线程安全与 PCM 转换辅助
 
     private func yieldChunk(_ chunk: CapturedAudioChunk) {
         let cont = withLock { self.continuation }
         cont?.yield(chunk)
-    }
-
-    private func finishWithError(_ error: Error) {
-        let cont = withLock { () -> AsyncThrowingStream<CapturedAudioChunk, Error>.Continuation? in
-            let c = self.continuation
-            self.continuation = nil
-            return c
-        }
-        cont?.finish(throwing: error)
     }
 
     private func withLock<T>(_ body: () -> T) -> T {
@@ -250,36 +421,37 @@ public final class MacSystemAudioCapturer: NSObject, AudioCaptureProvider, @unch
         return body()
     }
 
-    // MARK: - CMSampleBuffer -> AVAudioPCMBuffer
-
-    private static func makePCMBuffer(from sampleBuffer: CMSampleBuffer) -> AVAudioPCMBuffer? {
-        guard CMSampleBufferIsValid(sampleBuffer),
-              CMSampleBufferDataIsReady(sampleBuffer),
-              let formatDescription = CMSampleBufferGetFormatDescription(sampleBuffer),
-              let asbdPointer = CMAudioFormatDescriptionGetStreamBasicDescription(formatDescription) else {
+    private static func makePCMBuffer(
+        from inputData: UnsafePointer<AudioBufferList>,
+        format: AVAudioFormat
+    ) -> AVAudioPCMBuffer? {
+        let srcList = UnsafeMutableAudioBufferListPointer(UnsafeMutablePointer(mutating: inputData))
+        guard let firstBuf = srcList.first, firstBuf.mData != nil, firstBuf.mDataByteSize > 0 else {
             return nil
         }
 
-        let frameCount = CMSampleBufferGetNumSamples(sampleBuffer)
+        let bytesPerFrame = Int(format.streamDescription.pointee.mBytesPerFrame)
+        guard bytesPerFrame > 0 else { return nil }
+        let frameCount = Int(firstBuf.mDataByteSize) / bytesPerFrame
         guard frameCount > 0 else { return nil }
 
-        var asbd = asbdPointer.pointee
-        guard let audioFormat = AVAudioFormat(streamDescription: &asbd),
-              let pcmBuffer = AVAudioPCMBuffer(
-                  pcmFormat: audioFormat,
-                  frameCapacity: AVAudioFrameCount(frameCount)
-              ) else {
+        guard let pcmBuffer = AVAudioPCMBuffer(
+            pcmFormat: format,
+            frameCapacity: AVAudioFrameCount(frameCount)
+        ) else {
             return nil
         }
-
         pcmBuffer.frameLength = AVAudioFrameCount(frameCount)
-        let status = CMSampleBufferCopyPCMDataIntoAudioBufferList(
-            sampleBuffer,
-            at: 0,
-            frameCount: Int32(frameCount),
-            into: pcmBuffer.mutableAudioBufferList
-        )
-        guard status == noErr else { return nil }
+
+        let dstList = UnsafeMutableAudioBufferListPointer(pcmBuffer.mutableAudioBufferList)
+        let copyCount = min(srcList.count, dstList.count)
+        for i in 0..<copyCount {
+            guard let srcData = srcList[i].mData, let dstData = dstList[i].mData else { continue }
+            let bytes = min(Int(srcList[i].mDataByteSize), Int(dstList[i].mDataByteSize))
+            if bytes > 0 {
+                memcpy(dstData, srcData, bytes)
+            }
+        }
         return pcmBuffer
     }
 
@@ -335,24 +507,5 @@ public final class MacSystemAudioCapturer: NSObject, AudioCaptureProvider, @unch
         }
 
         return 0
-    }
-}
-
-extension MacSystemAudioCapturer: SCStreamOutput, SCStreamDelegate {
-    public func stream(
-        _ stream: SCStream,
-        didOutputSampleBuffer sampleBuffer: CMSampleBuffer,
-        of type: SCStreamOutputType
-    ) {
-        guard type == .audio else { return }
-        guard let pcmBuffer = Self.makePCMBuffer(from: sampleBuffer) else { return }
-        let rms = Self.computeRMS(pcmBuffer)
-        let pts = CMSampleBufferGetPresentationTimeStamp(sampleBuffer)
-        let timestamp = pts.isNumeric ? CMTimeGetSeconds(pts) : Date().timeIntervalSince1970
-        yieldChunk(CapturedAudioChunk(buffer: pcmBuffer, rmsLevel: rms, timestamp: timestamp))
-    }
-
-    public func stream(_ stream: SCStream, didStopWithError error: any Error) {
-        finishWithError(HolyDividerError.audioCaptureFailed(error.localizedDescription))
     }
 }

@@ -30,7 +30,7 @@
   - **日语 → 中文（macOS）**：基于 **MLX `Qwen3-ASR 0.6B (8-bit)`** Metal GPU 异步流水线（`~650 MB`）+ 前文关键词上下文联动翻译。
   - **韩语 → 中文（macOS）**：基于 **MLX `Cohere Transcribe 2.0 Nano (8-bit)`** Metal GPU 流水线（`~540 MB`，FLEURS 韩语 CER `2.67%`，自带 `.clean` 清洗与原生标点）+ 端侧离线翻译。
   - **日语 → 中文（iOS）**：基于 **NVIDIA `Parakeet 0.6B JA (INT8)`**（`sherpa-onnx` ARM64 NEON 纯 CPU 推理，`~625 MB`，35,000 小时日语口语专训 + 原生标点），**彻底规避 iOS 后台禁用 Metal GPU 导致的崩溃以及系统后台语音 11s 批处理限流**。
-- **macOS 全局/单应用音频内录 + 穿透悬浮字幕**：基于 `ScreenCaptureKit` 直接抓取系统或指定浏览器/播放器声音（支持静音/戴耳机看片），鼠标穿透不挡操作。
+- **macOS 全局/单应用纯音频内录 + 穿透悬浮字幕**：基于 `CoreAudio Process Tap` 直接抓取系统或指定浏览器/播放器声音（**完全无需「屏幕录制」权限**，仅需「仅系统音频录制」权限，支持静音/戴耳机看片），鼠标穿透不挡操作。
 - **iOS 免付费开发者账号跨 App 画中画字幕**：
   - 基于 `ReplayKit Broadcast Extension` + **双向本机回环 UDP (`127.0.0.1:49321`)**，**无需 \$99/年付费账号的 App Groups 权限**，免费个人 Apple ID 即可真机直装，切去 YouTube / B站 / Twitch / Safari 看视频实时悬浮显示双语字幕。
   - **内录视频一键同步保存至系统相册**：解决 iOS 同一时间只能开一路录屏的限制，可在设置中开启「保存录屏视频到相册」，看片结束停止字幕时自动将 720p H.264/AAC 有声 MP4 存入系统「照片」App。
@@ -90,7 +90,7 @@ https://github.com/user-attachments/assets/28d270a9-3afa-4123-96ba-55f0329d6ea0
 HolyDivider/
 ├── HolyDivider.xcworkspace          # 统一双端工作区（macOS + iOS + Core）
 ├── Packages/HolyDividerCore/        # 跨端共享离线流水线、引擎路由、防抖稳定器、模型存储管理与 Jo Design Token
-├── Apps/macOS/                      # macOS 原生客户端（ScreenCaptureKit 内录 + 穿透悬浮窗 + MenuBarExtra）
+├── Apps/macOS/                      # macOS 原生客户端（CoreAudio Process Tap 纯音频内录 + 穿透悬浮窗 + MenuBarExtra）
 ├── Apps/iOS/                        # iOS 双 Target 客户端（主 App + ReplayKit Broadcast 扩展 + 画中画字幕 + 录屏入库）
 ├── scripts/package_release.sh       # 一键构建打包 macOS (.dmg/.zip) 与 iOS (.ipa)
 └── .github/workflows/release.yml    # GitHub Actions 自动构建与 Release 发布工作流
@@ -106,7 +106,7 @@ HolyDivider/
 
 1. **macOS（Apple Silicon，`macOS 26.0+`）**
    - 下载 `HolyDivider-macOS-arm64.dmg`，拖入 `/Applications` 即可。
-   - *注：开源未公证构建首次打开若提示「无法验证开发者」，在终端执行一次 `xattr -cr /Applications/HolyDivider.app` 即可正常启动，随后按提示授予「录屏与系统录音」权限。*
+   - *注：开源未公证构建首次打开若提示「无法验证开发者」，在终端执行一次 `xattr -cr /Applications/HolyDivider.app` 即可正常启动，随后按提示授予「仅系统音频录制」权限（完全不申请屏幕录制权限）。*
 2. **iOS / iPadOS（`iOS 26.0+`，建议 6 GB RAM 及以上机型，如 iPhone 13 Pro 及更新机型）**
    - 下载 `HolyDivider-iOS-unsigned.ipa`，使用 **AltStore / SideStore / Sideloadly / Feather** 配合你自己的**免费个人 Apple ID** 自签安装（因本工程采用本机回环 UDP 替代 App Groups，免费个人号自签后跨 App 视频内录功能可完整使用）。
 
@@ -147,7 +147,7 @@ open HolyDivider.xcworkspace
   - **English → Chinese (macOS & iOS)**: Apple native `SpeechAnalyzer` + `TranslationSession` (hybrid low-latency preview + high-fidelity commit) with zero extra downloads.
   - **Japanese → Chinese (macOS)**: `Qwen3-ASR 0.6B (8-bit)` via `mlx-audio-swift` with async Metal GPU pipelining (`~650 MB`) + context-linked neural translation.
   - **Japanese → Chinese (iOS)**: `NVIDIA Parakeet 0.6B JA (INT8)` via `sherpa-onnx` ARM64 NEON pure CPU (`~625 MB`, trained on 35,000 hours of Japanese speech with native punctuation) — engineered specifically to run fast (`~170–300ms` per 5s utterance) in the iOS background without triggering iOS's background Metal GPU termination or system daemon batch throttling.
-- **macOS Click-Through Overlay**: System-wide or per-app audio capture via `ScreenCaptureKit` (works with headphones) + click-through floating bilingual caption panel + `.srt` subtitle export.
+- **macOS Click-Through Overlay**: System-wide or per-app audio capture via `CoreAudio Process Tap` (**zero Screen Recording permission required**, works with headphones) + click-through floating bilingual caption panel + `.srt` subtitle export.
 - **iOS Cross-App Picture-in-Picture (PiP) Subtitles & Optional Screen Video Export**:
   - Captures internal app audio from YouTube, Bilibili, Twitch, or Safari via `ReplayKit Broadcast Upload Extension` over **bidirectional localhost UDP (`127.0.0.1:49321`)** — **no paid \$99/yr Apple Developer App Groups entitlement required**.
   - Optional **"Save Screen Recording to Photos"** toggle multiplexes hardware H.264 (720p) + AAC audio directly inside `< 20 MB` extension memory and saves the MP4 video to the iOS Photos library upon stopping.
