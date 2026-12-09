@@ -15,6 +15,10 @@ public final class MacSystemAudioCapturer: NSObject, AudioCaptureProvider, @unch
     private var audioEngine: AVAudioEngine?
     private var continuation: AsyncThrowingStream<CapturedAudioChunk, Error>.Continuation?
     private let sampleQueue = DispatchQueue(label: "com.holydivider.audio.processtap", qos: .userInteractive)
+    // CoreAudio IOProc 单次回调仅 ~10ms（512 帧），合并为 ~48ms 块再计算 RMS 与投递，
+    // 防止单音节清辅音 10ms 能量凹陷误触发 VAD 切句，同时将跨 Actor 调度开销降低 5 倍
+    private var tapAccumulatedSamples: [Float] = []
+    private var tapAccumulatedFormat: AVAudioFormat?
 
     public override init() {
         super.init()
@@ -202,7 +206,8 @@ public final class MacSystemAudioCapturer: NSObject, AudioCaptureProvider, @unch
             throw HolyDividerError.audioCaptureFailed("无法创建系统音频聚合设备（错误码 \(aggStatus)）。")
         }
 
-        // 挂载 IOProc 实时读取 PCM 回调
+        // 挂载 IOProc 实时读取 PCM 回调，并在 sampleQueue 上合并至 ~48ms 块后输出平滑 RMS
+        let targetBatchFrames = max(1_024, Int(tapFormat.sampleRate * 0.048))
         var createdIOProcID: AudioDeviceIOProcID?
         let ioStatus = AudioDeviceCreateIOProcIDWithBlock(
             &createdIOProcID,
@@ -210,15 +215,7 @@ public final class MacSystemAudioCapturer: NSObject, AudioCaptureProvider, @unch
             sampleQueue
         ) { [weak self] _, inInputData, _, _, _ in
             guard let self else { return }
-            guard let pcmBuffer = Self.makePCMBuffer(from: inInputData, format: tapFormat) else {
-                return
-            }
-            let rms = Self.computeRMS(pcmBuffer)
-            self.yieldChunk(CapturedAudioChunk(
-                buffer: pcmBuffer,
-                rmsLevel: rms,
-                timestamp: Date().timeIntervalSince1970
-            ))
+            self.ingestTapAudioData(inInputData, format: tapFormat, targetBatchFrames: targetBatchFrames)
         }
 
         guard ioStatus == noErr, let validIOProc = createdIOProcID else {
@@ -266,6 +263,10 @@ public final class MacSystemAudioCapturer: NSObject, AudioCaptureProvider, @unch
         }
         if oldTapID != AudioObjectID(kAudioObjectUnknown) {
             _ = AudioHardwareDestroyProcessTap(oldTapID)
+        }
+        sampleQueue.async { [weak self] in
+            self?.tapAccumulatedSamples.removeAll(keepingCapacity: false)
+            self?.tapAccumulatedFormat = nil
         }
     }
 
@@ -419,6 +420,52 @@ public final class MacSystemAudioCapturer: NSObject, AudioCaptureProvider, @unch
         stateLock.lock()
         defer { stateLock.unlock() }
         return body()
+    }
+
+    private func ingestTapAudioData(
+        _ inputData: UnsafePointer<AudioBufferList>,
+        format: AVAudioFormat,
+        targetBatchFrames: Int
+    ) {
+        guard let rawPCM = Self.makePCMBuffer(from: inputData, format: format) else { return }
+        // 若为 Float32 单声道（CoreAudio Mono Tap 标准格式），在 sampleQueue 攒满 ~48ms 再投递
+        if format.commonFormat == .pcmFormatFloat32,
+           format.channelCount == 1,
+           let ptr = rawPCM.floatChannelData?[0] {
+            let count = Int(rawPCM.frameLength)
+            if tapAccumulatedFormat != format {
+                tapAccumulatedFormat = format
+                tapAccumulatedSamples.removeAll(keepingCapacity: true)
+            }
+            tapAccumulatedSamples.append(contentsOf: UnsafeBufferPointer(start: ptr, count: count))
+            if tapAccumulatedSamples.count >= targetBatchFrames {
+                let batch = tapAccumulatedSamples
+                tapAccumulatedSamples.removeAll(keepingCapacity: true)
+                if let outBuf = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(batch.count)),
+                   let dst = outBuf.floatChannelData?[0] {
+                    outBuf.frameLength = AVAudioFrameCount(batch.count)
+                    batch.withUnsafeBufferPointer { src in
+                        if let base = src.baseAddress {
+                            dst.update(from: base, count: batch.count)
+                        }
+                    }
+                    let rms = Self.computeRMS(outBuf)
+                    yieldChunk(CapturedAudioChunk(
+                        buffer: outBuf,
+                        rmsLevel: rms,
+                        timestamp: Date().timeIntervalSince1970
+                    ))
+                }
+            }
+            return
+        }
+
+        let rms = Self.computeRMS(rawPCM)
+        yieldChunk(CapturedAudioChunk(
+            buffer: rawPCM,
+            rmsLevel: rms,
+            timestamp: Date().timeIntervalSince1970
+        ))
     }
 
     private static func makePCMBuffer(

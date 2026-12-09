@@ -45,15 +45,18 @@ public actor CohereTranscribe2SpeechEngine: SpeechTranscriberEngine {
     private var lastSpeechDate: Date?
     private var lastVolatileEmitDate: Date?
     private var hasDispatchedFirstJob: Bool = false
+    private var isWorkerDecoding: Bool = false
 
-    // 对齐 Mac 日语极速节奏：低延迟预览 + 紧凑波谷切句（避免综艺持续 BGM 下憋 4-6 秒才出句）
+    // 平衡韩语长句完整度与低延迟：
+    // - 0.42s 停顿 + 3.5s~4.8s 能量波谷切句（避免把韩语句子切碎成 1-2s 短片段）
+    // - 仅在 GPU 解码器空闲时才发预览，彻底杜绝推理队列积压导致的 3-4s 滞后漂移
     private var noiseFloorRMS: Float = 0.003
     private var rollingSpeechRMS: Float = 0.08
     private let minVadEnergyThreshold: Float = 0.0045
-    private let silenceCommitSeconds: TimeInterval = 0.30
-    private let softValleyWindowSeconds: Double = 2.3
-    private let maxContinuousWindowSeconds: Double = 3.3
-    private let previewIntervalSeconds: TimeInterval = 0.45
+    private let silenceCommitSeconds: TimeInterval = 0.42
+    private let softValleyWindowSeconds: Double = 3.5
+    private let maxContinuousWindowSeconds: Double = 4.8
+    private let previewIntervalSeconds: TimeInterval = 0.65
 
     public init() {
         self.targetAudioFormat = AVAudioFormat(
@@ -223,14 +226,15 @@ public actor CohereTranscribe2SpeechEngine: SpeechTranscriberEngine {
         noiseFloorRMS = 0.003
         rollingSpeechRMS = 0.08
         hasDispatchedFirstJob = false
+        isWorkerDecoding = false
 
         let queue = SenseVoiceSpeechEngine.DecodeJobQueue()
         self.jobQueue = queue
 
         let (eventStream, eventCont) = AsyncThrowingStream<SpeechEngineEvent, Error>.makeStream()
 
-        // 1. Metal GPU 极速解码协程（保持 Metal 缓存常热，优先级队列绝不丢句尾 final）
-        workerTask = Task.detached(priority: .userInitiated) {
+        // 1. Metal GPU 极速解码协程（保持 Metal 缓存常热，配合空闲门控杜绝队列积压）
+        workerTask = Task.detached(priority: .userInitiated) { [weak self] in
             Memory.cacheLimit = 512 * 1024 * 1024
             let options = CohereTranscribe2Options(
                 transcriptMode: .clean,
@@ -238,7 +242,7 @@ public actor CohereTranscribe2SpeechEngine: SpeechTranscriberEngine {
                 inputSampleRate: 16_000
             )
             let params = STTGenerateParameters(
-                maxTokens: 256,
+                maxTokens: 160,
                 temperature: 0.0,
                 language: langCode
             )
@@ -249,6 +253,7 @@ public actor CohereTranscribe2SpeechEngine: SpeechTranscriberEngine {
                 let trimmed = Qwen3ASRSpeechEngine.trimSilence(job.samples, marginSamples: 1_600)
                 guard trimmed.count >= 4_000 else { continue }
 
+                await self?.setWorkerDecoding(true)
                 let t0 = Date()
                 let rawText: String
                 do {
@@ -260,11 +265,14 @@ public actor CohereTranscribe2SpeechEngine: SpeechTranscriberEngine {
                     )
                     rawText = output.text
                 } catch is CancellationError {
+                    await self?.setWorkerDecoding(false)
                     break
                 } catch {
+                    await self?.setWorkerDecoding(false)
                     DiagnosticLogger.shared.log("COHERE2_ERR \(error.localizedDescription)")
                     continue
                 }
+                await self?.setWorkerDecoding(false)
 
                 let cleaned = Self.cleanOutput(rawText)
                 let elapsedMs = Int(Date().timeIntervalSince(t0) * 1000)
@@ -477,13 +485,17 @@ public actor CohereTranscribe2SpeechEngine: SpeechTranscriberEngine {
             return
         }
 
-        if bufferedSeconds >= 0.45 {
+        if !isWorkerDecoding && bufferedSeconds >= 0.55 {
             let sinceLast = lastVolatileEmitDate.map { now.timeIntervalSince($0) } ?? .infinity
             if sinceLast >= previewIntervalSeconds {
                 lastVolatileEmitDate = now
                 await jobQueue?.enqueue(.init(samples: activeSamples, isFinal: false))
             }
         }
+    }
+
+    private func setWorkerDecoding(_ busy: Bool) {
+        self.isWorkerDecoding = busy
     }
 
     private func flushPendingOnEnd() async {
